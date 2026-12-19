@@ -40,7 +40,6 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* Слой снегопада за карточками */
         #snow-canvas {
             position: fixed;
             inset: 0;
@@ -49,18 +48,15 @@
             pointer-events: none;
             z-index: 0;
         }
-        /* В режиме «Фокус» поднимаем снег поверх тёмного оверлея */
         #snow-canvas.focus-snow {
             z-index: 85;
         }
 
-        /* Основной контент поверх снега */
         .app-shell {
             position: relative;
             z-index: 10;
         }
 
-        /* Лёгкий эффект матового стекла для карточек */
         .glass-card {
             background: rgba(17, 17, 20, 0.72);
             backdrop-filter: blur(12px);
@@ -75,7 +71,6 @@
             border: 1px solid rgba(255, 255, 255, 0.06);
         }
 
-        /* Свободные перетаскиваемые часы (привязаны к странице, не едут за скроллом) */
         #floating-clock {
             position: absolute;
             top: 22px;
@@ -97,7 +92,6 @@
             transform: scale(1.03);
         }
 
-        /* Анимация и свечение огонька серии (стрика) */
         @keyframes flameFlicker {
             0%, 100% { transform: scale(1) rotate(-1.5deg); filter: drop-shadow(0 0 5px rgba(249, 115, 22, 0.75)); }
             50% { transform: scale(1.1) rotate(1.5deg); filter: drop-shadow(0 0 9px rgba(251, 191, 36, 0.95)); }
@@ -116,7 +110,6 @@
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
-        /* Drag-and-Drop стили для плашек */
         .task-card.dragging {
             opacity: 0.45;
             border-color: #f59e0b !important;
@@ -131,17 +124,14 @@
             box-shadow: 0 0 18px rgba(245, 158, 11, 0.14);
         }
 
-        /* Кастомный скроллбар */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 999px; }
         ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
 
-        /* Скрытие скроллбара для горизонтальных вкладок */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* Анимация тоста */
         @keyframes toastIn {
             from { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
             to { opacity: 1; transform: translate(-50%, 0) scale(1); }
@@ -151,15 +141,12 @@
 </head>
 <body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
 
-    <!-- Снегопад (за карточками) -->
     <canvas id="snow-canvas"></canvas>
 
-    <!-- Свободные перетаскиваемые часы без фона -->
     <div id="floating-clock" title="Зажми и перетащи в любое место экрана" class="text-4xl sm:text-5xl md:text-[54px] leading-none">
         00:00:00
     </div>
 
-    <!-- Основной контейнер -->
     <div class="app-shell max-w-6xl mx-auto px-3 sm:px-6 pt-16 sm:pt-12 pb-16">
 
         <!-- ШАПКА -->
@@ -252,13 +239,11 @@
             <div id="week-days-strip" class="grid grid-cols-7 gap-2"></div>
         </section>
 
-        <!-- ОСНОВНАЯ СЕТКА (2 КОЛОНКИ) -->
+        <!-- ОСНОВНАЯ СЕТКА -->
         <main class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-            <!-- ЛЕВАЯ КОЛОНКА (Ритуалы + Расписание) -->
+            <!-- ЛЕВАЯ КОЛОНКА -->
             <div class="lg:col-span-7 space-y-5">
-
-                <!-- ЕЖЕДНЕВНЫЕ РИТУАЛЫ ДЖИЛЛЕНХОЛА (под цепочкой дней, 2 колонки) -->
                 <section class="glass-card rounded-2xl p-4 sm:p-5">
                     <div class="flex items-center justify-between gap-2 mb-3">
                         <div class="flex items-center gap-2">
@@ -278,7 +263,6 @@
                     <div id="rituals-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
                 </section>
 
-                <!-- ЗАМЕТКА ИЗ КАЛЕНДАРЯ (если есть на эту дату) -->
                 <div id="day-calendar-note-banner" class="hidden glass-card rounded-2xl p-3.5 border-purple-500/35 bg-purple-500/10 flex items-start justify-between gap-3">
                     <div class="flex items-start gap-2.5">
                         <span class="text-base mt-0.5">📌</span>
@@ -290,7 +274,6 @@
                     <button onclick="openCalendarModal(true)" class="text-xs text-purple-300 hover:text-white shrink-0">Изменить</button>
                 </div>
 
-                <!-- РАСПИСАНИЕ И ЗАДАЧИ ДНЯ -->
                 <section class="glass-card rounded-2xl p-4 sm:p-5">
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
                         <div>
@@ -340,10 +323,8 @@
                 </section>
             </div>
 
-            <!-- ПРАВАЯ КОЛОНКА (Фокус-таймер + Журнал капитана) -->
+            <!-- ПРАВАЯ КОЛОНКА -->
             <div class="lg:col-span-5 space-y-5">
-
-                <!-- ФОКУС-ТАЙМЕР (SYNC) -->
                 <section class="glass-card rounded-2xl p-4 sm:p-5">
                     <div class="flex items-start justify-between gap-2 mb-3">
                         <div>
@@ -377,7 +358,6 @@
                         <div id="timer-status-text" class="text-xs font-mono text-zinc-400 mt-1.5">Готов к запуску</div>
                     </div>
 
-                    <!-- Баннер авто-перехода (Помидор → Перерыв и обратно) -->
                     <div id="timer-next-step-banner" class="hidden mb-3 rounded-xl p-3 bg-emerald-500/12 border border-emerald-500/35 flex items-center justify-between gap-2">
                         <span id="timer-next-step-text" class="text-xs text-emerald-200 font-medium"></span>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -403,7 +383,6 @@
                         </button>
                     </div>
 
-                    <!-- Припаркованные мысли (показывается, если есть записи из режима Фокус) -->
                     <div id="brain-dump-preview" class="hidden mt-4 pt-3.5 border-t border-white/10 space-y-2">
                         <div class="flex items-center justify-between text-[11px] font-mono text-zinc-400">
                             <span>💭 ПАРКОВКА МЫСЛЕЙ</span>
@@ -413,7 +392,6 @@
                     </div>
                 </section>
 
-                <!-- ЖУРНАЛ КАПИТАНА (3 ПОЛЯ) -->
                 <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5">
                     <div class="flex items-baseline justify-between gap-2">
                         <h3 class="text-xs sm:text-sm font-bold tracking-wider uppercase text-white">Журнал капитана</h3>
@@ -443,7 +421,7 @@
         </main>
     </div>
 
-    <!-- 1. Модалка добавления / редактирования задачи -->
+    <!-- МОДАЛКИ (1..10) -->
     <div id="task-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-md rounded-2xl p-5 border-white/15">
             <div class="flex items-center justify-between mb-4">
@@ -484,7 +462,6 @@
         </div>
     </div>
 
-    <!-- 2. Модалка управления своими пресетами расписания -->
     <div id="presets-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-md rounded-2xl p-5 border-white/15 max-h-[85vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4">
@@ -506,7 +483,6 @@
         </div>
     </div>
 
-    <!-- 3. Модалка создания кастомного таймера -->
     <div id="custom-timer-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-sm rounded-2xl p-5 border-white/15">
             <div class="flex items-center justify-between mb-4">
@@ -532,7 +508,6 @@
         </div>
     </div>
 
-    <!-- 4. Модалка редактирования ежедневных ритуалов -->
     <div id="rituals-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-lg rounded-2xl p-5 border-white/15 max-h-[85vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4">
@@ -554,7 +529,6 @@
         </div>
     </div>
 
-    <!-- 5. Модалка Календаря с заметками и двойным кликом -->
     <div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-md rounded-2xl p-5 border-white/15 max-h-[92vh] overflow-y-auto">
             <div class="flex items-start justify-between gap-2 mb-4">
@@ -575,7 +549,6 @@
             </div>
             <div id="cal-days-grid" class="grid grid-cols-7 gap-1.5 mb-4"></div>
 
-            <!-- Блок заметки выбранной даты -->
             <div class="pt-4 border-t border-white/10 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <div class="text-xs text-zinc-200 flex items-center gap-1.5">
@@ -609,7 +582,6 @@
         </div>
     </div>
 
-    <!-- 6. Модалка Арсенала и Вайба -->
     <div id="arsenal-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
         <div class="glass-card w-full max-w-3xl rounded-2xl border-white/15 max-h-[90vh] flex flex-col overflow-hidden">
             <div class="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0">
@@ -619,16 +591,11 @@
                 </div>
                 <button onclick="closeModal('arsenal-modal')" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center">✕</button>
             </div>
-
-            <!-- Горизонтальная панель вкладок (прокручивается колесом мыши) -->
             <div id="arsenal-tabs-bar" class="px-4 sm:px-5 py-3 border-b border-white/10 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0"></div>
-
-            <!-- Контент вкладки -->
             <div id="arsenal-content" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4"></div>
         </div>
     </div>
 
-    <!-- 7. Модалка Облака, Бэкапа и Архива -->
     <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
         <div class="glass-card w-full max-w-2xl rounded-2xl border-white/15 max-h-[90vh] flex flex-col overflow-hidden">
             <div class="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between shrink-0">
@@ -642,7 +609,6 @@
         </div>
     </div>
 
-    <!-- 8. Полноэкранный режим «Фокус» для таймера -->
     <div id="focus-overlay" onclick="handleFocusOverlayClick(event)" class="hidden fixed inset-0 z-[80] bg-[#070709]/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center cursor-pointer">
         <div class="absolute top-5 right-5 z-[90] flex items-center gap-2">
             <button type="button" onclick="event.stopPropagation(); openPlaylistModal()"
@@ -670,7 +636,6 @@
                 Готов к запуску
             </div>
 
-            <!-- Авто-переход в режиме Фокус -->
             <div id="focus-next-step-banner" class="hidden mb-6 w-full max-w-md rounded-2xl p-3.5 bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-between gap-3">
                 <span id="focus-next-step-text" class="text-xs sm:text-sm text-emerald-200 font-medium text-left"></span>
                 <button type="button" onclick="acceptNextTimerStep()"
@@ -690,7 +655,6 @@
                 </button>
             </div>
 
-            <!-- Парковка мыслей (Brain Dump) в режиме Фокус -->
             <div class="mt-7 w-full max-w-md text-left space-y-2">
                 <div class="flex items-center gap-2">
                     <input id="focus-brain-input" type="text" placeholder="💭 Припарковать мысль, чтобы не отвлекаться (Enter)..."
@@ -708,7 +672,6 @@
         </div>
     </div>
 
-    <!-- 9. Модалка «Таймер до цели» -->
     <div id="goal-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-sm rounded-2xl p-5 border-white/15">
             <div class="flex items-center justify-between mb-4">
@@ -740,7 +703,6 @@
         </div>
     </div>
 
-    <!-- 10. Модалка списка плейлистов для фокуса -->
     <div id="playlist-modal" class="hidden fixed inset-0 z-[95] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-md rounded-2xl p-5 border-white/15 max-h-[85vh] flex flex-col">
             <div class="flex items-center justify-between mb-4 shrink-0">
@@ -750,11 +712,7 @@
                 </div>
                 <button onclick="closeModal('playlist-modal')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center">✕</button>
             </div>
-
-            <!-- Список сохранённых плейлистов -->
             <div id="playlists-list" class="space-y-2 overflow-y-auto flex-1 pr-1 mb-4"></div>
-
-            <!-- Форма добавления нового плейлиста -->
             <div class="glass-subtle rounded-xl p-3.5 space-y-2.5 shrink-0">
                 <div class="text-[11px] font-mono uppercase tracking-wider text-zinc-400">Добавить плейлист</div>
                 <input id="playlist-title-input" type="text" placeholder="Название (напр.: Lo-Fi для ЕГЭ / Dark Synth)"
@@ -771,7 +729,6 @@
         </div>
     </div>
 
-    <!-- Тост-уведомление -->
     <div id="toast-box" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] glass-card px-4 py-2.5 rounded-2xl border-amber-500/40 shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm text-white">
         <span id="toast-icon">✨</span>
         <span id="toast-text">Готово</span>
@@ -845,7 +802,7 @@
            ========================================================= */
         let state = null;
         let selectedWeekKey = '';
-        let selectedDayIndex = 0; // 0 = Пн ... 6 = Вс
+        let selectedDayIndex = 0;
         let ritualsCollapsed = false;
         let hideCompletedTasks = false;
         let lastCheckedMinute = -1;
@@ -867,9 +824,9 @@
         let cloudSyncTimer = null;
         let isPushingCloud = false;
         let lastSyncedVersion = '';
-        let serverTimeOffset = 0; // Разница: serverTimeMs - Date.now() для точного таймера
+        let serverTimeOffset = 0;
         let focusModeActive = false;
-        let pendingNextStep = null; // { presetId, label, promptText }
+        let pendingNextStep = null;
         let cloudConfig = { token: '', gistId: '' };
         let snowEnabled = true;
 
@@ -924,10 +881,9 @@
             return new Date(y, m - 1, d);
         }
 
-        // Получить понедельник недели для любой даты
         function getMondayOf(date) {
             const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-            const day = d.getDay(); // 0 = Вс, 1 = Пн...
+            const day = d.getDay();
             const diff = day === 0 ? -6 : 1 - day;
             d.setDate(d.getDate() + diff);
             return d;
@@ -1108,7 +1064,6 @@
             if (!merged.calendarNotes || typeof merged.calendarNotes !== 'object') merged.calendarNotes = {};
             if (typeof merged.playlistUrl !== 'string') merged.playlistUrl = '';
             if (!Array.isArray(merged.playlists)) merged.playlists = [];
-            // Миграция старой одиночной ссылки в список плейлистов
             if (merged.playlistUrl.trim() && merged.playlists.length === 0) {
                 merged.playlists.push({ id: uid('pl'), title: 'Мой плейлист', url: merged.playlistUrl.trim() });
                 merged.playlistUrl = '';
@@ -1127,7 +1082,6 @@
             if (!Array.isArray(merged.arsenal.vibe.checklist)) merged.arsenal.vibe.checklist = def.arsenal.vibe.checklist;
             if (!Array.isArray(merged.arsenal.vibe.phrases)) merged.arsenal.vibe.phrases = def.arsenal.vibe.phrases;
 
-            // Однократно подмешиваем классические советы и коронные фразы в уже сохранённый профиль
             if (!merged.arsenal.vibe.vibeClassicMerged) {
                 const existingCheckIds = new Set(merged.arsenal.vibe.checklist.map(x => x.id));
                 const missingChecks = def.arsenal.vibe.checklist.filter(x => x.id.startsWith('v_old') && !existingCheckIds.has(x.id));
@@ -1147,23 +1101,11 @@
         function buildTasksFromPreset(presetId) {
             const builtin = BUILTIN_PRESETS[presetId];
             if (builtin) {
-                return builtin.tasks.map(t => ({
-                    id: uid('task'),
-                    time: t.time,
-                    title: t.title,
-                    category: t.category,
-                    done: false
-                }));
+                return builtin.tasks.map(t => ({ id: uid('task'), time: t.time, title: t.title, category: t.category, done: false }));
             }
             const custom = state.customPresets.find(p => p.id === presetId);
             if (custom) {
-                return custom.tasks.map(t => ({
-                    id: uid('task'),
-                    time: t.time,
-                    title: t.title,
-                    category: t.category,
-                    done: false
-                }));
+                return custom.tasks.map(t => ({ id: uid('task'), time: t.time, title: t.title, category: t.category, done: false }));
             }
             return buildTasksFromPreset('school');
         }
@@ -1242,7 +1184,7 @@
         }
 
         /* =========================================================
-           5. ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ GITHUB GIST (С ФИКСОМ ТАЙМЕРА)
+           5. ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ GITHUB GIST
            ========================================================= */
         function updateStorageBadge(textOverride = null, isCloud = null) {
             const dot = document.getElementById('storage-dot');
@@ -1294,9 +1236,7 @@
                     },
                     body: JSON.stringify({
                         files: {
-                            'gyllenhaal_protocol_v2.json': {
-                                content: JSON.stringify(state)
-                            }
+                            'gyllenhaal_protocol_v2.json': { content: JSON.stringify(state) }
                         }
                     })
                 });
@@ -1404,7 +1344,6 @@
                 streak = 1;
                 cursor.setDate(cursor.getDate() - 1);
             } else {
-                // Если сегодняшний день ещё не закрыт, проверяем серию со вчерашнего дня
                 cursor.setDate(cursor.getDate() - 1);
             }
 
@@ -1507,16 +1446,6 @@
             closeModal('goal-modal');
             renderGoalBadge();
             showToast('Цель сброшена', '🧹');
-        }
-
-        function openPlaylistLink() {
-            const url = (state.playlistUrl || '').trim();
-            if (!url) {
-                openPlaylistModal();
-                return;
-            }
-            const safeUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-            window.open(safeUrl, '_blank', 'noopener,noreferrer');
         }
 
         function openPlaylistModal() {
@@ -1734,7 +1663,6 @@
             document.getElementById('week-current-badge').classList.toggle('hidden', selectedWeekKey !== currentWeekKey);
             document.getElementById('jump-today-btn').classList.toggle('hidden', selectedWeekKey === currentWeekKey && selectedDayIndex === getDayIndexMon0(new Date()));
 
-            // Считаем прогресс всей недели (ТОЛЬКО задачи расписания, без ритуалов)
             let wkDone = 0, wkTotal = 0;
             const strip = document.getElementById('week-days-strip');
             strip.innerHTML = '';
@@ -1753,10 +1681,7 @@
                 const hasNote = Boolean(state.calendarNotes[dISO]?.trim());
 
                 const btn = document.createElement('button');
-                btn.onclick = () => {
-                    selectedDayIndex = i;
-                    renderAll();
-                };
+                btn.onclick = () => { selectedDayIndex = i; renderAll(); };
                 btn.className = `relative rounded-2xl py-2.5 px-1 sm:px-2 text-center transition border ${
                     isSelected
                         ? 'bg-amber-500/15 border-amber-500/70 text-white shadow-lg shadow-amber-500/10'
@@ -1829,7 +1754,7 @@
         }
 
         /* =========================================================
-           7. ЕЖЕДНЕВНЫЕ РИТУАЛЫ (2 КОЛОНКИ ПОД ЦЕПОЧКОЙ ДНЕЙ)
+           7. ЕЖЕДНЕВНЫЕ РИТУАЛЫ
            ========================================================= */
         function renderRituals() {
             const grid = document.getElementById('rituals-grid');
@@ -1846,9 +1771,7 @@
                 card.type = 'button';
                 card.onclick = () => toggleRitual(r.id);
                 card.className = `text-left rounded-xl p-3 border transition flex items-start gap-3 ${
-                    checked
-                        ? 'bg-emerald-500/10 border-emerald-500/40'
-                        : 'glass-subtle hover:border-white/20'
+                    checked ? 'bg-emerald-500/10 border-emerald-500/40' : 'glass-subtle hover:border-white/20'
                 }`;
                 card.innerHTML = `
                     <span class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
@@ -1946,7 +1869,7 @@
         }
 
         /* =========================================================
-           8. РАСПИСАНИЕ, ПРЕСЕТЫ НА НЕДЕЛЮ И DRAG-AND-DROP
+           8. РАСПИСАНИЕ, ПРЕСЕТЫ И DRAG-AND-DROP
            ========================================================= */
         function renderPresetDropdown() {
             const sel = document.getElementById('preset-select');
@@ -2024,13 +1947,7 @@
             let added = 0;
             unfinished.forEach(t => {
                 if (!existingTitles.has(t.title.trim().toLowerCase())) {
-                    nextDay.tasks.push({
-                        id: uid('task'),
-                        time: t.time || '',
-                        title: t.title,
-                        category: t.category || 'Майндсет',
-                        done: false
-                    });
+                    nextDay.tasks.push({ id: uid('task'), time: t.time || '', title: t.title, category: t.category || 'Майндсет', done: false });
                     added++;
                 }
             });
@@ -2075,11 +1992,7 @@
                 const isNow = isSelectedToday && !task.done && isTaskActiveNow(task.time);
                 const el = document.createElement('div');
                 el.className = `task-card rounded-2xl p-3.5 border transition flex items-center gap-3 cursor-pointer ${
-                    task.done
-                        ? 'bg-emerald-500/8 border-emerald-500/35'
-                        : isNow
-                            ? 'task-now-active'
-                            : 'glass-subtle hover:border-white/20'
+                    task.done ? 'bg-emerald-500/8 border-emerald-500/35' : isNow ? 'task-now-active' : 'glass-subtle hover:border-white/20'
                 }`;
                 el.draggable = true;
                 el.dataset.taskId = task.id;
@@ -2087,8 +2000,8 @@
                 el.innerHTML = `
                     <div class="drag-handle text-zinc-600 hover:text-zinc-300 select-none text-xs px-0.5 cursor-grab active:cursor-grabbing" title="Перетащить">⋮⋮</div>
                     <div class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
-                            task.done ? 'bg-emerald-500 border-emerald-400 text-zinc-950 font-bold text-xs' : 'border-zinc-600 bg-zinc-950/60 hover:border-amber-400'
-                        }">${task.done ? '✓' : ''}</div>
+                        task.done ? 'bg-emerald-500 border-emerald-400 text-zinc-950 font-bold text-xs' : 'border-zinc-600 bg-zinc-950/60 hover:border-amber-400'
+                    }">${task.done ? '✓' : ''}</div>
                     <div class="flex-1 min-w-0">
                         <div class="flex flex-wrap items-center gap-2 mb-1">
                             ${task.time ? `<span class="text-[11px] font-mono ${isNow ? 'text-amber-300 font-semibold' : 'text-zinc-400'}">${escapeHtml(task.time)}</span>` : ''}
@@ -2103,14 +2016,12 @@
                     </button>
                 `;
 
-                // Клик по всей плашке задачи отмечает/снимает галочку (кроме кнопки правки и перетаскивания)
                 el.addEventListener('click', e => {
                     if (justDraggedTask) return;
                     if (e.target.closest('.task-edit-btn') || e.target.closest('.drag-handle')) return;
                     toggleTask(task.id);
                 });
 
-                // HTML5 Drag-and-Drop (мышь)
                 el.addEventListener('dragstart', e => {
                     draggedTaskId = task.id;
                     justDraggedTask = true;
@@ -2131,12 +2042,9 @@
                 el.addEventListener('drop', e => {
                     e.preventDefault();
                     el.classList.remove('drag-over');
-                    if (draggedTaskId && draggedTaskId !== task.id) {
-                        reorderTasks(draggedTaskId, task.id);
-                    }
+                    if (draggedTaskId && draggedTaskId !== task.id) reorderTasks(draggedTaskId, task.id);
                 });
 
-                // Touch Drag-and-Drop (за иконку ⋮⋮ на телефоне)
                 const handle = el.querySelector('.drag-handle');
                 handle.addEventListener('touchstart', () => {
                     draggedTaskId = task.id;
@@ -2147,15 +2055,11 @@
                     const touch = e.touches[0];
                     const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.task-card');
                     document.querySelectorAll('.task-card').forEach(c => c.classList.remove('drag-over'));
-                    if (targetEl && targetEl.dataset.taskId !== draggedTaskId) {
-                        targetEl.classList.add('drag-over');
-                    }
+                    if (targetEl && targetEl.dataset.taskId !== draggedTaskId) targetEl.classList.add('drag-over');
                 }, { passive: true });
                 handle.addEventListener('touchend', () => {
                     const over = document.querySelector('.task-card.drag-over');
-                    if (draggedTaskId && over && over.dataset.taskId !== draggedTaskId) {
-                        reorderTasks(draggedTaskId, over.dataset.taskId);
-                    }
+                    if (draggedTaskId && over && over.dataset.taskId !== draggedTaskId) reorderTasks(draggedTaskId, over.dataset.taskId);
                     document.querySelectorAll('.task-card').forEach(c => c.classList.remove('dragging', 'drag-over'));
                     draggedTaskId = null;
                 });
@@ -2217,18 +2121,11 @@
             const time = document.getElementById('task-time-input').value.trim();
             const title = document.getElementById('task-title-input').value.trim();
             const category = document.getElementById('task-cat-input').value;
-            if (!title) {
-                showToast('Введи название задачи', '⚠️');
-                return;
-            }
+            if (!title) { showToast('Введи название задачи', '⚠️'); return; }
             const dData = getCurrentDayData();
             if (editingTaskId) {
                 const t = dData.tasks.find(x => x.id === editingTaskId);
-                if (t) {
-                    t.time = time;
-                    t.title = title;
-                    t.category = category;
-                }
+                if (t) { t.time = time; t.title = title; t.category = category; }
             } else {
                 dData.tasks.push({ id: uid('task'), time, title, category, done: false });
             }
@@ -2250,7 +2147,6 @@
             showToast('Задача удалена', '🗑️');
         }
 
-        /* Пресеты расписания (модалка) */
         function openPresetsModal() {
             renderCustomPresetsList();
             document.getElementById('presets-modal').classList.remove('hidden');
@@ -2285,17 +2181,13 @@
         function createCustomPresetFromCurrentDay() {
             const input = document.getElementById('new-preset-name');
             const name = input.value.trim();
-            if (!name) {
-                showToast('Введи название пресета', '⚠️');
-                return;
-            }
+            if (!name) { showToast('Введи название пресета', '⚠️'); return; }
             const dData = getCurrentDayData();
-            const newPreset = {
+            state.customPresets.push({
                 id: uid('preset'),
                 name,
                 tasks: dData.tasks.map(t => ({ time: t.time, title: t.title, category: t.category }))
-            };
-            state.customPresets.push(newPreset);
+            });
             input.value = '';
             saveState();
             renderCustomPresetsList();
@@ -2312,7 +2204,7 @@
         }
 
         /* =========================================================
-           9. ФОКУС-ТАЙМЕР (КРОСС-ДЕВАЙС SYNC)
+           9. ФОКУС-ТАЙМЕР
            ========================================================= */
         function playTimerBeep() {
             try {
@@ -2334,9 +2226,7 @@
 
         function getEffectiveRemainingSec() {
             const t = state.activeTimer;
-            if (t.isRunning && t.endAt) {
-                return Math.max(0, Math.ceil((t.endAt - nowSynced()) / 1000));
-            }
+            if (t.isRunning && t.endAt) return Math.max(0, Math.ceil((t.endAt - nowSynced()) / 1000));
             return Math.max(0, Math.round(t.remainingSec ?? t.durationSec ?? 1500));
         }
 
@@ -2397,7 +2287,6 @@
                 if (focusDot) focusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
             }
 
-            // Баннер авто-перехода (Помидор → Перерыв и обратно)
             const nextBanner = document.getElementById('timer-next-step-banner');
             const nextText = document.getElementById('timer-next-step-text');
             const focusNextBanner = document.getElementById('focus-next-step-banner');
@@ -2415,7 +2304,6 @@
                 if (focusNextBanner) focusNextBanner.classList.add('hidden');
             }
 
-            // Пресеты таймера
             const row = document.getElementById('timer-presets-row');
             row.innerHTML = '';
             state.timerPresets.forEach(p => {
@@ -2445,14 +2333,7 @@
             const p = state.timerPresets.find(x => x.id === id);
             if (!p) return;
             pendingNextStep = null;
-            state.activeTimer = {
-                presetId: p.id,
-                title: p.title,
-                durationSec: p.minutes * 60,
-                remainingSec: p.minutes * 60,
-                isRunning: false,
-                endAt: null
-            };
+            state.activeTimer = { presetId: p.id, title: p.title, durationSec: p.minutes * 60, remainingSec: p.minutes * 60, isRunning: false, endAt: null };
             saveState(true);
             renderTimerUI();
         }
@@ -2460,10 +2341,7 @@
         function saveCustomTimer() {
             const title = document.getElementById('ct-title').value.trim();
             const minutes = parseInt(document.getElementById('ct-minutes').value, 10);
-            if (!title || isNaN(minutes) || minutes < 1 || minutes > 180) {
-                showToast('Укажи название и время (1–180 мин)', '⚠️');
-                return;
-            }
+            if (!title || isNaN(minutes) || minutes < 1 || minutes > 180) { showToast('Укажи название и время (1–180 мин)', '⚠️'); return; }
             const newPreset = { id: uid('tp'), title, minutes, builtin: false };
             state.timerPresets.push(newPreset);
             document.getElementById('ct-title').value = '';
@@ -2475,12 +2353,8 @@
 
         function deleteTimerPreset(id) {
             state.timerPresets = state.timerPresets.filter(p => p.id !== id);
-            if (state.activeTimer.presetId === id && state.timerPresets[0]) {
-                selectTimerPreset(state.timerPresets[0].id);
-            } else {
-                saveState(true);
-                renderTimerUI();
-            }
+            if (state.activeTimer.presetId === id && state.timerPresets[0]) selectTimerPreset(state.timerPresets[0].id);
+            else { saveState(true); renderTimerUI(); }
         }
 
         function toggleTimer() {
@@ -2495,7 +2369,7 @@
                 t.isRunning = true;
                 t.endAt = nowSynced() + t.remainingSec * 1000;
             }
-            saveState(true); // Мгновенная отправка в облако!
+            saveState(true);
             renderTimerUI();
         }
 
@@ -2529,17 +2403,10 @@
                     dData.pomodoros = (dData.pomodoros || 0) + 1;
                 }
 
-                // Предлагаем авто-переход к следующему этапу
                 if (!isBreak && t.durationSec >= 1200) {
-                    pendingNextStep = {
-                        presetId: 'tp3',
-                        promptText: '🍅 Фокус завершён! Запустить перерыв 5 мин?'
-                    };
+                    pendingNextStep = { presetId: 'tp3', promptText: '🍅 Фокус завершён! Запустить перерыв 5 мин?' };
                 } else if (isBreak) {
-                    pendingNextStep = {
-                        presetId: 'tp1',
-                        promptText: '⚡ Перерыв окончен! Вернуться к Помидору 25 мин?'
-                    };
+                    pendingNextStep = { presetId: 'tp1', promptText: '⚡ Перерыв окончен! Вернуться к Помидору 25 мин?' };
                 }
 
                 playTimerBeep();
@@ -2556,14 +2423,7 @@
             const p = state.timerPresets.find(x => x.id === targetId) || state.timerPresets[0];
             pendingNextStep = null;
             if (!p) return;
-            state.activeTimer = {
-                presetId: p.id,
-                title: p.title,
-                durationSec: p.minutes * 60,
-                remainingSec: p.minutes * 60,
-                isRunning: true,
-                endAt: nowSynced() + p.minutes * 60 * 1000
-            };
+            state.activeTimer = { presetId: p.id, title: p.title, durationSec: p.minutes * 60, remainingSec: p.minutes * 60, isRunning: true, endAt: nowSynced() + p.minutes * 60 * 1000 };
             saveState(true);
             renderTimerUI();
             showToast(`Запущен этап: ${p.title} (${p.minutes}м)`, '⏱️');
@@ -2579,32 +2439,22 @@
             document.getElementById('focus-overlay').classList.remove('hidden');
             document.getElementById('snow-canvas').classList.add('focus-snow');
             renderTimerUI();
-            try {
-                if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-                    document.documentElement.requestFullscreen().catch(() => {});
-                }
-            } catch (e) {}
+            try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
         }
 
         function closeFocusMode() {
             focusModeActive = false;
             document.getElementById('focus-overlay').classList.add('hidden');
             document.getElementById('snow-canvas').classList.remove('focus-snow');
-            try {
-                if (document.fullscreenElement && document.exitFullscreen) {
-                    document.exitFullscreen().catch(() => {});
-                }
-            } catch (e) {}
+            try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {}
         }
 
         function handleFocusOverlayClick(e) {
-            if (!e.target.closest('#focus-card')) {
-                closeFocusMode();
-            }
+            if (!e.target.closest('#focus-card')) closeFocusMode();
         }
 
         /* =========================================================
-           10. ЖУРНАЛ КАПИТАНА (3 ПОЛЯ)
+           10. ЖУРНАЛ КАПИТАНА
            ========================================================= */
         function renderJournal() {
             const dObj = getDateForWeekDay(selectedWeekKey, selectedDayIndex);
@@ -2626,7 +2476,7 @@
         }
 
         /* =========================================================
-           11. КАЛЕНДАРЬ С ЗАМЕТКАМИ И ДВОЙНЫМ КЛИКОМ
+           11. КАЛЕНДАРЬ
            ========================================================= */
         function renderDayCalendarNoteBanner() {
             const dObj = getDateForWeekDay(selectedWeekKey, selectedDayIndex);
@@ -2677,9 +2527,7 @@
             const selDateObj = parseDateISO(calSelectedDateStr);
             const highlightedWeekKey = getWeekKey(selDateObj);
 
-            for (let i = 0; i < startOffset; i++) {
-                grid.appendChild(document.createElement('div'));
-            }
+            for (let i = 0; i < startOffset; i++) grid.appendChild(document.createElement('div'));
 
             for (let day = 1; day <= daysInMonth; day++) {
                 const d = new Date(calViewYear, calViewMonth, day);
@@ -2697,13 +2545,10 @@
                 cell.type = 'button';
                 cell.onclick = () => handleCalendarDayClick(iso);
                 cell.className = `relative h-11 rounded-xl text-xs font-mono flex flex-col items-center justify-center transition border ${
-                    isSelected
-                        ? 'bg-amber-500 border-amber-400 text-zinc-950 font-bold shadow-lg shadow-amber-500/20'
-                        : isInSelectedWeek
-                            ? 'bg-amber-500/15 border-amber-500/35 text-zinc-100 hover:border-amber-400/60'
-                            : isToday
-                                ? 'bg-white/5 border-amber-500/40 text-amber-300'
-                                : 'bg-zinc-950/60 border-white/10 text-zinc-300 hover:border-white/25'
+                    isSelected ? 'bg-amber-500 border-amber-400 text-zinc-950 font-bold shadow-lg shadow-amber-500/20'
+                    : isInSelectedWeek ? 'bg-amber-500/15 border-amber-500/35 text-zinc-100 hover:border-amber-400/60'
+                    : isToday ? 'bg-white/5 border-amber-500/40 text-amber-300'
+                    : 'bg-zinc-950/60 border-white/10 text-zinc-300 hover:border-white/25'
                 }`;
                 cell.innerHTML = `
                     <span>${day}</span>
@@ -2757,10 +2602,16 @@
         }
 
         /* =========================================================
-           12. АРСЕНАЛ И ВАЙБ (КОЛЕСО МЫШИ + СВОИ ВКЛАДКИ)
+           12. АРСЕНАЛ И ВАЙБ
            ========================================================= */
         function openArsenalModal() {
-            renderArsenal();
+            try {
+                renderArsenal();
+            } catch (err) {
+                console.error('Arsenal render error:', err);
+                activeArsenalTab = 'workouts';
+                try { renderArsenal(); } catch (e) {}
+            }
             document.getElementById('arsenal-modal').classList.remove('hidden');
         }
 
@@ -2808,69 +2659,69 @@
 
         function renderWorkoutsTab(container) {
             state.arsenal.workouts.forEach(w => {
-                const box = document.createElement('div');
-                box.className = 'glass-subtle rounded-2xl p-4 space-y-2.5';
-                box.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <h4 class="text-sm font-bold text-amber-400">${escapeHtml(w.title)}</h4>
-                        <button onclick="deleteWorkoutBlock('${w.id}')" class="text-[11px] text-zinc-500 hover:text-rose-400">Удалить блок</button>
+                const card = document.createElement('div');
+                card.className = 'glass-subtle rounded-2xl p-4 border-white/10';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <h4 class="text-sm font-bold text-amber-300">${escapeHtml(w.title)}</h4>
+                        <button onclick="addWorkoutItem('${w.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300">+ Упражнение</button>
                     </div>
-                    <ul class="space-y-1.5">
-                        ${w.items.map((item, idx) => `
-                            <li class="flex items-start justify-between gap-2 text-xs sm:text-sm text-zinc-200">
-                                <div class="flex items-start gap-2"><span class="text-amber-400 mt-0.5">•</span><span>${escapeHtml(item)}</span></div>
-                                <button onclick="deleteWorkoutItem('${w.id}', ${idx})" class="text-zinc-600 hover:text-rose-400 text-xs shrink-0">✕</button>
+                    <ul class="space-y-1.5 text-xs text-zinc-300">
+                        ${w.items.map((it, idx) => `
+                            <li class="flex items-start justify-between gap-2">
+                                <span>• ${escapeHtml(it)}</span>
+                                <button onclick="deleteWorkoutItem('${w.id}', ${idx})" class="text-zinc-600 hover:text-rose-400 shrink-0">✕</button>
                             </li>
                         `).join('')}
                     </ul>
-                    <div class="flex gap-2 pt-2">
-                        <input id="wi-${w.id}" type="text" placeholder="Добавить упражнение в этот день..."
-                            class="flex-1 bg-zinc-950/70 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
-                        <button onclick="addWorkoutItem('${w.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold hover:bg-amber-500/25">+ Добавить</button>
-                    </div>
                 `;
-                container.appendChild(box);
+                container.appendChild(card);
             });
         }
 
-        function addWorkoutItem(wId) {
-            const input = document.getElementById(`wi-${wId}`);
-            const val = input.value.trim();
-            if (!val) return;
-            const w = state.arsenal.workouts.find(x => x.id === wId);
-            if (w) { w.items.push(val); saveState(); renderArsenal(); }
-        }
-
-        function deleteWorkoutItem(wId, idx) {
-            const w = state.arsenal.workouts.find(x => x.id === wId);
-            if (w) { w.items.splice(idx, 1); saveState(); renderArsenal(); }
-        }
-
-        function deleteWorkoutBlock(wId) {
-            state.arsenal.workouts = state.arsenal.workouts.filter(x => x.id !== wId);
+        function addWorkoutItem(workoutId) {
+            const text = prompt('Новое упражнение:');
+            if (!text || !text.trim()) return;
+            const w = state.arsenal.workouts.find(x => x.id === workoutId);
+            if (!w) return;
+            w.items.push(text.trim());
             saveState();
             renderArsenal();
         }
 
-        function renderMediaChecklistTab(container, key, nounAcc, counterLabel) {
-            const items = state.arsenal[key];
-            const doneCount = items.filter(i => i.done).length;
-            container.innerHTML = `<div class="text-xs font-mono text-zinc-400">${counterLabel}: <span class="text-amber-400 font-bold">${doneCount} / ${items.length}</span></div>`;
+        function deleteWorkoutItem(workoutId, idx) {
+            const w = state.arsenal.workouts.find(x => x.id === workoutId);
+            if (!w) return;
+            w.items.splice(idx, 1);
+            saveState();
+            renderArsenal();
+        }
 
-            items.forEach(item => {
+        function renderMediaChecklistTab(container, key, noun, counterLabel) {
+            const arr = state.arsenal[key];
+            const doneCount = arr.filter(x => x.done).length;
+
+            const top = document.createElement('div');
+            top.className = 'flex flex-wrap items-center justify-between gap-3 glass-subtle rounded-2xl p-3.5';
+            top.innerHTML = `
+                <div class="text-xs text-zinc-300">${counterLabel}: <span class="font-mono font-bold text-emerald-400">${doneCount} / ${arr.length}</span></div>
+                <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                    <input id="media-title-in" type="text" placeholder="Название (${noun})..." class="flex-1 sm:w-44 bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white">
+                    <input id="media-note-in" type="text" placeholder="Заметка..." class="flex-1 sm:w-44 bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white">
+                    <button onclick="addMediaItem('${key}')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold">+ Добавить</button>
+                </div>
+            `;
+            container.appendChild(top);
+
+            arr.forEach(item => {
                 const row = document.createElement('div');
-                row.className = `rounded-2xl p-3.5 border transition flex items-start gap-3 ${
-                    item.done ? 'bg-emerald-500/10 border-emerald-500/35' : 'glass-subtle'
-                }`;
+                row.className = `glass-subtle rounded-xl p-3.5 flex items-start gap-3 border ${item.done ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-white/10'}`;
                 row.innerHTML = `
-                    <button onclick="toggleMediaItem('${key}', '${item.id}')"
-                        class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
-                            item.done ? 'bg-emerald-500 border-emerald-400 text-zinc-950 font-bold text-xs' : 'border-zinc-600 bg-zinc-950/60'
-                        }">${item.done ? '✓' : ''}</button>
+                    <button onclick="toggleMediaItem('${key}', '${item.id}')" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${item.done ? 'bg-emerald-500 border-emerald-400 text-zinc-950 font-bold text-xs' : 'border-zinc-600'}">${item.done ? '✓' : ''}</button>
                     <div class="flex-1 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-sm font-bold ${item.done ? 'line-through text-zinc-500' : 'text-white'}">${escapeHtml(item.title)}</span>
-                            ${item.tag ? `<span class="px-2 py-0.5 rounded-md text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30">${escapeHtml(item.tag)}</span>` : ''}
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-sm font-semibold ${item.done ? 'line-through text-zinc-500' : 'text-white'}">${escapeHtml(item.title)}</span>
+                            ${item.tag ? `<span class="px-2 py-0.5 rounded-md text-[10px] bg-white/5 text-zinc-400 border border-white/10">${escapeHtml(item.tag)}</span>` : ''}
                         </div>
                         ${item.note ? `<p class="text-xs text-zinc-400 mt-1">${escapeHtml(item.note)}</p>` : ''}
                     </div>
@@ -2878,433 +2729,204 @@
                 `;
                 container.appendChild(row);
             });
+        }
 
-            const form = document.createElement('div');
-            form.className = 'glass-subtle rounded-2xl p-4 border-dashed space-y-2.5';
-            form.innerHTML = `
-                <div class="text-xs font-bold uppercase tracking-wider text-zinc-300">Добавить ${nounAcc} в список</div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input id="media-title" type="text" placeholder="Название..." class="sm:col-span-2 bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
-                    <input id="media-tag" type="text" placeholder="Тег (напр. Триллер)" class="bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
-                </div>
-                <input id="media-note" type="text" placeholder="Короткая заметка: зачем смотреть / читать..." class="w-full bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
-                <button onclick="addMediaItem('${key}')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold">Добавить в список</button>
-            `;
-            container.appendChild(form);
+        function addMediaItem(key) {
+            const title = document.getElementById('media-title-in').value.trim();
+            const note = document.getElementById('media-note-in').value.trim();
+            if (!title) return;
+            state.arsenal[key].unshift({ id: uid(key[0]), title, tag: 'Своё', note, done: false });
+            saveState();
+            renderArsenal();
         }
 
         function toggleMediaItem(key, id) {
             const it = state.arsenal[key].find(x => x.id === id);
-            if (it) { it.done = !it.done; saveState(); renderArsenal(); }
+            if (!it) return;
+            it.done = !it.done;
+            saveState();
+            renderArsenal();
         }
+
         function deleteMediaItem(key, id) {
             state.arsenal[key] = state.arsenal[key].filter(x => x.id !== id);
-            saveState(); renderArsenal();
-        }
-        function addMediaItem(key) {
-            const title = document.getElementById('media-title').value.trim();
-            if (!title) return;
-            state.arsenal[key].push({
-                id: uid('m'),
-                title,
-                tag: document.getElementById('media-tag').value.trim(),
-                note: document.getElementById('media-note').value.trim(),
-                done: false
-            });
-            saveState(); renderArsenal();
+            saveState();
+            renderArsenal();
         }
 
         function renderEveningsTab(container) {
-            state.arsenal.evenings.forEach(e => {
-                const row = document.createElement('div');
-                row.className = 'glass-subtle rounded-2xl p-4 flex items-start justify-between gap-3';
-                row.innerHTML = `
-                    <div>
-                        <div class="text-sm font-bold text-white">${escapeHtml(e.title)}</div>
-                        ${e.desc ? `<p class="text-xs text-zinc-400 mt-1">${escapeHtml(e.desc)}</p>` : ''}
-                    </div>
-                    <button onclick="deleteEveningIdea('${e.id}')" class="text-zinc-600 hover:text-rose-400 text-xs">✕</button>
+            state.arsenal.evenings.forEach(ev => {
+                const card = document.createElement('div');
+                card.className = 'glass-subtle rounded-2xl p-4 border-white/10';
+                card.innerHTML = `
+                    <div class="text-sm font-bold text-amber-300">${escapeHtml(ev.title)}</div>
+                    <p class="text-xs text-zinc-300 mt-1 leading-relaxed">${escapeHtml(ev.desc)}</p>
                 `;
-                container.appendChild(row);
+                container.appendChild(card);
             });
-            const form = document.createElement('div');
-            form.className = 'glass-subtle rounded-2xl p-4 border-dashed space-y-2.5';
-            form.innerHTML = `
-                <div class="text-xs font-bold uppercase tracking-wider text-zinc-300">Добавить свою идею для вечера</div>
-                <input id="ev-title" type="text" placeholder="Название занятия" class="w-full bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
-                <input id="ev-desc" type="text" placeholder="Описание (необязательно)" class="w-full bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
-                <button onclick="addEveningIdea()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold">Добавить идею</button>
-            `;
-            container.appendChild(form);
-        }
-
-        function addEveningIdea() {
-            const title = document.getElementById('ev-title').value.trim();
-            if (!title) return;
-            state.arsenal.evenings.push({ id: uid('ev'), title, desc: document.getElementById('ev-desc').value.trim() });
-            saveState(); renderArsenal();
-        }
-        function deleteEveningIdea(id) {
-            state.arsenal.evenings = state.arsenal.evenings.filter(x => x.id !== id);
-            saveState(); renderArsenal();
         }
 
         function renderVibeTab(container) {
-            const v = state.arsenal.vibe;
-            const sec1 = document.createElement('div');
-            sec1.className = 'glass-subtle rounded-2xl p-4 sm:p-5 border-amber-500/25 space-y-3';
-            sec1.innerHTML = `<h4 class="text-sm font-bold text-amber-400 flex items-center gap-2"><span>⚡</span><span>Чек-лист подачи и общения</span></h4>`;
+            const vibe = state.arsenal.vibe;
 
-            v.checklist.forEach((item, idx) => {
-                const num = String(idx + 1).padStart(2, '0');
-                const row = document.createElement('div');
-                row.className = `w-full p-2.5 rounded-xl border flex items-start gap-2.5 transition cursor-pointer ${
-                    item.done ? 'bg-emerald-500/10 border-emerald-500/35' : 'bg-zinc-950/45 border-white/5 hover:border-white/15'
-                }`;
-                row.onclick = e => {
-                    if (e.target.closest('.vibe-del-btn')) return;
-                    item.done = !item.done;
-                    saveState();
-                    renderArsenal();
-                };
-                row.innerHTML = `
-                    <span class="mt-0.5 text-xs font-mono font-bold ${item.done ? 'text-emerald-400' : 'text-amber-400'} shrink-0">${num}.</span>
-                    <span class="flex-1 text-xs sm:text-sm leading-relaxed ${item.done ? 'line-through text-zinc-500' : 'text-zinc-200'}">${escapeHtml(item.text)}</span>
-                    <button type="button" onclick="deleteVibeChecklistItem('${item.id}')" title="Удалить правило"
-                        class="vibe-del-btn text-zinc-600 hover:text-rose-400 text-xs px-1 shrink-0 transition">✕</button>
-                `;
-                sec1.appendChild(row);
-            });
-
-            const addRuleForm = document.createElement('div');
-            addRuleForm.className = 'pt-1 flex gap-2';
-            addRuleForm.innerHTML = `
-                <input id="vibe-rule-input" type="text" placeholder="Добавить правило подачи..."
-                    onkeydown="if(event.key==='Enter') addVibeChecklistItem()"
-                    class="flex-1 bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500">
-                <button type="button" onclick="addVibeChecklistItem()"
-                    class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 text-amber-300 text-xs font-semibold shrink-0 transition">
-                    + Добавить
-                </button>
-            `;
-            sec1.appendChild(addRuleForm);
-            container.appendChild(sec1);
-
-            const sec2 = document.createElement('div');
-            sec2.className = 'glass-subtle rounded-2xl p-4 sm:p-5 space-y-2.5';
-            sec2.innerHTML = `<h4 class="text-sm font-bold text-white flex items-center gap-2"><span>🎬</span><span>Шпаргалка ответов на «Ты что грустный такой?»</span></h4>`;
-            v.phrases.forEach(p => {
-                const showTrigger = p.trigger && p.trigger !== '«Ты что грустный такой?»';
-                const card = document.createElement('div');
-                card.className = 'bg-zinc-950/60 border border-white/10 rounded-xl px-3.5 py-3 flex items-center justify-between gap-3';
-                card.innerHTML = `
-                    <div class="min-w-0">
-                        ${showTrigger ? `<div class="text-[11px] font-mono text-zinc-500 mb-0.5">${escapeHtml(p.trigger)}</div>` : ''}
-                        <div class="text-xs sm:text-sm italic text-zinc-100">${escapeHtml(p.reply)}</div>
+            const checkBox = document.createElement('div');
+            checkBox.className = 'glass-subtle rounded-2xl p-4 space-y-2.5';
+            checkBox.innerHTML = `
+                <div class="text-xs font-bold uppercase tracking-wider text-amber-400">⚡ Чек-лист подачи и общения</div>
+                ${vibe.checklist.map(c => `
+                    <div class="flex items-start justify-between gap-2 text-xs">
+                        <button onclick="toggleVibeCheck('${c.id}')" class="flex items-start gap-2.5 text-left flex-1">
+                            <span class="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 ${c.done ? 'bg-emerald-500 border-emerald-400 text-zinc-950 font-bold text-[10px]' : 'border-zinc-600'}">${c.done ? '✓' : ''}</span>
+                            <span class="${c.done ? 'line-through text-zinc-500' : 'text-zinc-200'}">${escapeHtml(c.text)}</span>
+                        </button>
+                        <button type="button" data-vibe-id="${escapeHtml(c.id)}" class="vibe-del-check text-zinc-600 hover:text-rose-400 shrink-0">✕</button>
                     </div>
-                    <button type="button" onclick="deleteVibePhrase('${p.id}')" title="Удалить фразу"
-                        class="text-zinc-600 hover:text-rose-400 text-xs px-1 shrink-0 transition">✕</button>
-                `;
-                sec2.appendChild(card);
-            });
-            const addForm = document.createElement('div');
-            addForm.className = 'pt-2 flex flex-col sm:flex-row gap-2';
-            addForm.innerHTML = `
-                <input id="vp-trigger" type="text" placeholder="Ситуация (необяз.)..." class="sm:w-44 bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500">
-                <input id="vp-reply" type="text" placeholder="Добавить свою коронную фразу..."
-                    onkeydown="if(event.key==='Enter') addVibePhrase()"
-                    class="flex-1 bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500">
-                <button type="button" onclick="addVibePhrase()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold shrink-0 transition">+ Добавить</button>
+                `).join('')}
+                <div class="flex gap-2 pt-2">
+                    <input id="vibe-check-in" type="text" placeholder="Добавить правило подачи..." class="flex-1 bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white">
+                    <button onclick="addVibeCheck()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold">+ Добавить</button>
+                </div>
             `;
-            sec2.appendChild(addForm);
-            container.appendChild(sec2);
+            checkBox.querySelectorAll('.vibe-del-check').forEach(btn => {
+                btn.addEventListener('click', () => deleteVibeCheck(btn.dataset.vibeId));
+            });
+            container.appendChild(checkBox);
+
+            const phraseBox = document.createElement('div');
+            phraseBox.className = 'glass-subtle rounded-2xl p-4 space-y-2.5';
+            phraseBox.innerHTML = `
+                <div class="text-xs font-bold uppercase tracking-wider text-purple-300">🎬 Шпаргалка ответов на «Ты что грустный такой?»</div>
+                ${vibe.phrases.map(p => `
+                    <div class="rounded-xl bg-white/[0.03] border border-white/10 p-3 flex items-start justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-mono text-zinc-400">${escapeHtml(p.trigger)}</div>
+                            <div class="text-xs sm:text-sm text-white mt-0.5">${escapeHtml(p.reply)}</div>
+                        </div>
+                        <button type="button" data-phrase-id="${escapeHtml(p.id)}" class="vibe-del-phrase text-zinc-600 hover:text-rose-400 text-xs shrink-0">✕</button>
+                    </div>
+                `).join('')}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                    <input id="phrase-trigger-in" type="text" placeholder="Ситуация / вопрос..." class="bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white">
+                    <div class="flex gap-2">
+                        <input id="phrase-reply-in" type="text" placeholder="Твой ответ..." class="flex-1 bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white">
+                        <button onclick="addVibePhrase()" class="px-3 py-1.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white text-xs font-bold shrink-0">+ Добавить</button>
+                    </div>
+                </div>
+            `;
+            phraseBox.querySelectorAll('.vibe-del-phrase').forEach(btn => {
+                btn.addEventListener('click', () => deleteVibePhrase(btn.dataset.phraseId));
+            });
+            container.appendChild(phraseBox);
         }
 
-        function addVibeChecklistItem() {
-            const input = document.getElementById('vibe-rule-input');
-            const text = input?.value.trim();
+        function toggleVibeCheck(id) {
+            const c = state.arsenal.vibe.checklist.find(x => x.id === id);
+            if (!c) return;
+            c.done = !c.done;
+            saveState();
+            renderArsenal();
+        }
+
+        function addVibeCheck() {
+            const inEl = document.getElementById('vibe-check-in');
+            const text = inEl.value.trim();
             if (!text) return;
             state.arsenal.vibe.checklist.push({ id: uid('vc'), text, done: false });
             saveState();
             renderArsenal();
         }
 
-        function deleteVibeChecklistItem(id) {
+        function deleteVibeCheck(id) {
             state.arsenal.vibe.checklist = state.arsenal.vibe.checklist.filter(x => x.id !== id);
             saveState();
             renderArsenal();
         }
 
         function addVibePhrase() {
-            const trigger = document.getElementById('vp-trigger').value.trim() || '«Ты что грустный такой?»';
-            const reply = document.getElementById('vp-reply').value.trim();
-            if (!reply) return;
-            state.arsenal.vibe.phrases.push({ id: uid('vp'), trigger, reply });
-            saveState(); renderArsenal();
+            const tr = document.getElementById('phrase-trigger-in');
+            const rp = document.getElementById('phrase-reply-in');
+            if (!rp.value.trim()) return;
+            state.arsenal.vibe.phrases.push({ id: uid('ph'), trigger: tr.value.trim() || 'Реплика', reply: rp.value.trim() });
+            saveState();
+            renderArsenal();
         }
+
         function deleteVibePhrase(id) {
             state.arsenal.vibe.phrases = state.arsenal.vibe.phrases.filter(x => x.id !== id);
-            saveState(); renderArsenal();
+            saveState();
+            renderArsenal();
         }
 
-        /* Кастомные вкладки Арсенала */
         function createCustomArsenalTab() {
-            const name = window.prompt ? null : null; // не используем prompt, рисуем инлайн-форму
-            const content = document.getElementById('arsenal-content');
-            content.innerHTML = `
-                <div class="glass-subtle rounded-2xl p-5 max-w-md mx-auto space-y-3">
-                    <h4 class="text-base font-bold text-white">Создать свою вкладку в Арсенале</h4>
-                    <input id="new-arsenal-tab-name" type="text" placeholder="Напр.: Игры / Цели / Музыка"
-                        class="w-full bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
-                    <div class="flex justify-end gap-2">
-                        <button onclick="renderArsenal()" class="px-3.5 py-2 rounded-xl bg-white/5 text-zinc-300 text-xs">Отмена</button>
-                        <button onclick="confirmCreateArsenalTab()" class="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 text-xs font-bold">Создать</button>
-                    </div>
-                </div>
-            `;
-            setTimeout(() => document.getElementById('new-arsenal-tab-name')?.focus(), 50);
-        }
-
-        function confirmCreateArsenalTab() {
-            const title = document.getElementById('new-arsenal-tab-name').value.trim();
-            if (!title) return;
-            const tab = { id: uid('atab'), title, items: [] };
+            const title = prompt('Название новой вкладки в Арсенале:');
+            if (!title || !title.trim()) return;
+            const tab = { id: uid('tab'), title: title.trim(), notes: '' };
             state.arsenal.customTabs.push(tab);
             activeArsenalTab = tab.id;
             saveState();
             renderArsenal();
-            showToast(`Вкладка «${title}» создана`, '✨');
         }
 
         function renderCustomArsenalTab(container, tabId) {
             const tab = state.arsenal.customTabs.find(t => t.id === tabId);
-            if (!tab) { activeArsenalTab = 'workouts'; renderArsenal(); return; }
-
-            const header = document.createElement('div');
-            header.className = 'flex items-center justify-between';
-            header.innerHTML = `
-                <h4 class="text-sm font-bold text-amber-400">${escapeHtml(tab.title)}</h4>
-                <button onclick="deleteCustomArsenalTab('${tab.id}')" class="text-xs text-rose-400 hover:underline">Удалить вкладку</button>
-            `;
-            container.appendChild(header);
-
-            tab.items.forEach(it => {
-                const row = document.createElement('div');
-                row.className = `rounded-xl p-3 border flex items-start gap-2.5 ${it.done ? 'bg-emerald-500/10 border-emerald-500/35' : 'glass-subtle'}`;
-                row.innerHTML = `
-                    <button onclick="toggleCustomTabItem('${tab.id}', '${it.id}')"
-                        class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${it.done ? 'bg-emerald-500 border-emerald-400 text-zinc-950 font-bold text-xs' : 'border-zinc-600'}">${it.done ? '✓' : ''}</button>
-                    <div class="flex-1 min-w-0">
-                        <div class="text-sm font-medium ${it.done ? 'line-through text-zinc-500' : 'text-white'}">${escapeHtml(it.title)}</div>
-                        ${it.note ? `<div class="text-xs text-zinc-400 mt-0.5">${escapeHtml(it.note)}</div>` : ''}
+            if (!tab) return;
+            container.innerHTML = `
+                <div class="glass-subtle rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-bold text-amber-300">${escapeHtml(tab.title)}</h4>
+                        <button onclick="deleteCustomArsenalTab('${tab.id}')" class="text-xs text-rose-400 hover:underline">Удалить вкладку</button>
                     </div>
-                    <button onclick="deleteCustomTabItem('${tab.id}', '${it.id}')" class="text-zinc-600 hover:text-rose-400 text-xs">✕</button>
-                `;
-                container.appendChild(row);
-            });
-
-            const form = document.createElement('div');
-            form.className = 'glass-subtle rounded-2xl p-4 border-dashed space-y-2';
-            form.innerHTML = `
-                <input id="ctab-item-title" type="text" placeholder="Новый пункт..." class="w-full bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
-                <input id="ctab-item-note" type="text" placeholder="Описание (необязательно)..." class="w-full bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
-                <button onclick="addCustomTabItem('${tab.id}')" class="px-4 py-2 rounded-xl bg-amber-500 text-zinc-950 text-xs font-bold">+ Добавить</button>
+                    <textarea rows="8" oninput="updateCustomArsenalTabNotes('${tab.id}', this.value)" placeholder="Пиши заметки, списки, ссылки или идеи..."
+                        class="w-full bg-zinc-950/80 border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-500">${escapeHtml(tab.notes || '')}</textarea>
+                </div>
             `;
-            container.appendChild(form);
         }
 
-        function addCustomTabItem(tabId) {
+        function updateCustomArsenalTabNotes(tabId, val) {
             const tab = state.arsenal.customTabs.find(t => t.id === tabId);
-            const title = document.getElementById('ctab-item-title').value.trim();
-            if (!tab || !title) return;
-            tab.items.push({ id: uid('ci'), title, note: document.getElementById('ctab-item-note').value.trim(), done: false });
-            saveState(); renderArsenal();
+            if (!tab) return;
+            tab.notes = val;
+            saveState();
         }
-        function toggleCustomTabItem(tabId, itemId) {
-            const tab = state.arsenal.customTabs.find(t => t.id === tabId);
-            const it = tab?.items.find(x => x.id === itemId);
-            if (it) { it.done = !it.done; saveState(); renderArsenal(); }
-        }
-        function deleteCustomTabItem(tabId, itemId) {
-            const tab = state.arsenal.customTabs.find(t => t.id === tabId);
-            if (tab) { tab.items = tab.items.filter(x => x.id !== itemId); saveState(); renderArsenal(); }
-        }
+
         function deleteCustomArsenalTab(tabId) {
             state.arsenal.customTabs = state.arsenal.customTabs.filter(t => t.id !== tabId);
             activeArsenalTab = 'workouts';
-            saveState(); renderArsenal();
-            showToast('Вкладка удалена', '🗑️');
+            saveState();
+            renderArsenal();
         }
 
         /* =========================================================
-           13. МОДАЛКА ОБЛАКА, БЭКАПА, ТЕПЛОВОЙ КАРТЫ И АРХИВА НЕДЕЛЬ
+           13. ОБЛАКО GITHUB, БЭКАП, АНАЛИТИКА И АРХИВ
            ========================================================= */
-        function openBackupModal() {
-            renderBackupModal();
-            document.getElementById('backup-modal').classList.remove('hidden');
-        }
-
-        function buildHeatmapHtml(numWeeks = 16) {
-            const today = new Date();
-            const currentMon = getMondayOf(today);
-            const startMon = new Date(currentMon);
-            startMon.setDate(startMon.getDate() - (numWeeks - 1) * 7);
-            const todayISO = formatDateISO(today);
-
-            let colsHtml = '';
-            for (let w = 0; w < numWeeks; w++) {
-                let cells = '';
-                for (let d = 0; d < 7; d++) {
-                    const dt = new Date(startMon);
-                    dt.setDate(startMon.getDate() + w * 7 + d);
-                    const iso = formatDateISO(dt);
-                    const isFuture = iso > todayISO;
-                    const wkKey = getWeekKey(dt);
-                    const dayData = state.weeks?.[wkKey]?.days?.[d];
-                    let pct = 0;
-                    if (dayData && dayData.tasks && dayData.tasks.length > 0) {
-                        const done = dayData.tasks.filter(t => t.done).length;
-                        pct = Math.round((done / dayData.tasks.length) * 100);
-                    }
-
-                    let colorCls = 'bg-zinc-900/90 border-white/5';
-                    if (isFuture) colorCls = 'bg-zinc-950/40 border-white/[0.03] opacity-40';
-                    else if (pct >= 85) colorCls = 'bg-emerald-400 border-emerald-300/60';
-                    else if (pct >= 60) colorCls = 'bg-emerald-500/70 border-emerald-400/40';
-                    else if (pct >= 30) colorCls = 'bg-amber-500/60 border-amber-400/40';
-                    else if (pct > 0) colorCls = 'bg-amber-500/25 border-amber-500/30';
-
-                    cells += `<button type="button" onclick="jumpFromHeatmap('${iso}')" title="${formatShortRuDate(dt)}: ${pct}%"
-                        class="w-3.5 h-3.5 rounded-[3px] border ${colorCls} hover:scale-125 transition"></button>`;
-                }
-                colsHtml += `<div class="flex flex-col gap-1">${cells}</div>`;
-            }
-
-            return `
-                <div class="glass-subtle rounded-2xl p-4 space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <h4 class="text-sm font-bold text-white">🟩 Тепловая карта активности (${numWeeks} нед.)</h4>
-                        <div class="flex items-center gap-1 text-[10px] font-mono text-zinc-500">
-                            <span>0%</span>
-                            <span class="w-2.5 h-2.5 rounded-[2px] bg-zinc-900 border border-white/10"></span>
-                            <span class="w-2.5 h-2.5 rounded-[2px] bg-amber-500/35"></span>
-                            <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-500/70"></span>
-                            <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-400"></span>
-                            <span>100%</span>
-                        </div>
-                    </div>
-                    <div class="overflow-x-auto pb-1">
-                        <div class="inline-flex gap-1">${colsHtml}</div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function jumpFromHeatmap(iso) {
-            const d = parseDateISO(iso);
-            selectedWeekKey = getWeekKey(d);
-            selectedDayIndex = getDayIndexMon0(d);
-            ensureWeekExists(selectedWeekKey);
-            closeModal('backup-modal');
-            renderAll();
-        }
-
-        function buildCategoryStatsHtml(weekKey) {
+        function buildWeekSummaryText(weekKey) {
             const wk = state.weeks[weekKey];
             if (!wk) return '';
-            const stats = {};
-            for (let i = 0; i < 7; i++) {
-                const d = wk.days[i];
-                if (!d || !Array.isArray(d.tasks)) continue;
-                d.tasks.forEach(t => {
-                    const cat = t.category || 'Майндсет';
-                    if (!stats[cat]) stats[cat] = { done: 0, total: 0 };
-                    stats[cat].total++;
-                    if (t.done) stats[cat].done++;
-                });
-            }
-            const entries = Object.entries(stats).sort((a, b) => b[1].done - a[1].done || b[1].total - a[1].total);
-            if (entries.length === 0) return '';
-
-            const mon = parseDateISO(weekKey);
-            const sun = getDateForWeekDay(weekKey, 6);
-
-            const rowsHtml = entries.map(([cat, st]) => {
-                const pct = st.total > 0 ? Math.round((st.done / st.total) * 100) : 0;
-                const badgeCls = CATEGORY_STYLES[cat] || 'bg-zinc-800 text-zinc-300 border-zinc-700';
-                return `
-                    <div class="space-y-1">
-                        <div class="flex items-center justify-between text-xs">
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-medium border ${badgeCls}">${escapeHtml(cat)}</span>
-                            <span class="font-mono text-zinc-300">${st.done}/${st.total} <span class="text-zinc-500">(${pct}%)</span></span>
-                        </div>
-                        <div class="h-1.5 bg-zinc-900 rounded-full overflow-hidden">
-                            <div class="h-full bg-amber-500 rounded-full transition-all" style="width: ${pct}%"></div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            return `
-                <div class="glass-subtle rounded-2xl p-4 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h4 class="text-sm font-bold text-white">📊 Статистика по категориям</h4>
-                            <div class="text-[11px] font-mono text-zinc-500">Неделя ${formatShortRuDate(mon)} — ${formatShortRuDate(sun)}</div>
-                        </div>
-                        <button type="button" onclick="copyWeekSummary('${weekKey}')"
-                            class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold transition">
-                            📋 Скопировать итоги недели
-                        </button>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${rowsHtml}</div>
-                </div>
-            `;
-        }
-
-        function copyWeekSummary(weekKey) {
-            const wk = state.weeks[weekKey];
-            if (!wk) return;
             const mon = parseDateISO(weekKey);
             const sun = getDateForWeekDay(weekKey, 6);
             let done = 0, total = 0, pomos = 0;
-            const catStats = {};
             const wins = [];
-
             for (let i = 0; i < 7; i++) {
                 const d = wk.days[i];
                 if (!d) continue;
+                done += (d.tasks || []).filter(t => t.done).length;
+                total += (d.tasks || []).length;
                 pomos += d.pomodoros || 0;
-                (d.tasks || []).forEach(t => {
-                    total++;
-                    const cat = t.category || 'Майндсет';
-                    if (!catStats[cat]) catStats[cat] = { done: 0, total: 0 };
-                    catStats[cat].total++;
-                    if (t.done) {
-                        done++;
-                        catStats[cat].done++;
-                    }
-                });
-                if (d.journal?.win?.trim()) {
-                    wins.push(`• ${DAY_NAMES_SHORT[i]}: ${d.journal.win.trim()}`);
-                }
+                if (d.journal?.win?.trim()) wins.push(`• ${DAY_NAMES_SHORT[i]}: ${d.journal.win.trim()}`);
             }
-
             const pct = total > 0 ? Math.round((done / total) * 100) : 0;
             const streak = calculateStreak();
-            const catLines = Object.entries(catStats)
-                .map(([c, s]) => `• ${c}: ${s.done}/${s.total}`)
-                .join('\n');
+            const lines = [
+                `📊 Протокол Джилленхола · Итоги недели (${formatShortRuDate(mon)} — ${formatShortRuDate(sun)})`,
+                `✅ Выполнено: ${done}/${total} (${pct}%) · 🍅 Помидоров: ${pomos} · 🔥 Серия: ${streak} дн.`
+            ];
+            if (wins.length > 0) lines.push('🏆 Главные победы:', ...wins);
+            return lines.join('\n');
+        }
 
-            const text = [
-                `📌 Протокол Джилленхола · Итоги недели (${formatShortRuDate(mon)} — ${formatShortRuDate(sun)})`,
-                `✅ Расписание: ${done}/${total} (${pct}%)`,
-                `🍅 Помидоры: ${pomos}`,
-                `🔥 Текущий стрик: ${streak} дн.`,
-                catLines ? `\n📊 По категориям:\n${catLines}` : '',
-                wins.length ? `\n🏆 Главные победы (Журнал капитана):\n${wins.join('\n')}` : ''
-            ].filter(Boolean).join('\n');
-
+        function copyWeekSummaryText(weekKey) {
+            const text = buildWeekSummaryText(weekKey);
+            if (!text) return;
             const ta = document.createElement('textarea');
             ta.value = text;
             ta.style.position = 'fixed';
@@ -3313,135 +2935,194 @@
             ta.select();
             try {
                 document.execCommand('copy');
-                showToast('Итоги недели скопированы в буфер!', '📋');
-            } catch (e) {
-                showToast('Не удалось скопировать текст', '⚠️');
-            }
+                showToast('Итоги недели скопированы в буфер', '📋');
+            } catch (e) {}
             document.body.removeChild(ta);
+        }
+
+        function renderCategoryStatsBlock(weekKey) {
+            const wk = state.weeks[weekKey];
+            const cats = ['ЕГЭ / Учёба', 'Спорт', 'IT / Код', 'Майндсет', 'Школа', 'Вайб / Отдых'];
+            const counts = {};
+            cats.forEach(c => counts[c] = { done: 0, total: 0 });
+            if (wk) {
+                for (let i = 0; i < 7; i++) {
+                    (wk.days[i]?.tasks || []).forEach(t => {
+                        const c = counts[t.category] ? t.category : 'Майндсет';
+                        counts[c].total++;
+                        if (t.done) counts[c].done++;
+                    });
+                }
+            }
+            return `
+                <div class="glass-subtle rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="text-xs font-bold uppercase tracking-wider text-amber-400">📈 Статистика по категориям</div>
+                        <button type="button" onclick="copyWeekSummaryText('${weekKey}')"
+                            class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-[11px] font-semibold text-amber-300 transition">
+                            📋 Скопировать итоги недели
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${cats.map(c => {
+                            const st = counts[c];
+                            const pct = st.total > 0 ? Math.round((st.done / st.total) * 100) : 0;
+                            return `
+                                <div class="rounded-xl bg-zinc-950/60 border border-white/5 px-3 py-2">
+                                    <div class="flex items-center justify-between text-[11px] mb-1">
+                                        <span class="text-zinc-200 font-medium">${escapeHtml(c)}</span>
+                                        <span class="font-mono text-zinc-400">${st.done}/${st.total} (${pct}%)</span>
+                                    </div>
+                                    <div class="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-amber-500 rounded-full" style="width:${pct}%"></div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderHeatmapBlock() {
+            const today = new Date();
+            const endMon = getMondayOf(today);
+            const weeksCount = 16;
+            const startDate = new Date(endMon.getFullYear(), endMon.getMonth(), endMon.getDate() - (weeksCount - 1) * 7);
+            const cells = [];
+
+            for (let w = 0; w < weeksCount; w++) {
+                for (let d = 0; d < 7; d++) {
+                    const cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + w * 7 + d);
+                    const wkKey = getWeekKey(cur);
+                    const dData = state.weeks[wkKey]?.days?.[d];
+                    const tasks = dData?.tasks || [];
+                    const done = tasks.filter(t => t.done).length;
+                    const ratio = tasks.length > 0 ? done / tasks.length : 0;
+                    let cls = 'bg-zinc-900 border-white/5';
+                    if (done > 0 && ratio < 0.4) cls = 'bg-emerald-900/70 border-emerald-700/50';
+                    else if (ratio >= 0.4 && ratio < 0.8) cls = 'bg-emerald-600/75 border-emerald-500/60';
+                    else if (ratio >= 0.8) cls = 'bg-amber-500 border-amber-300';
+                    cells.push(`<div title="${formatDateISO(cur)}: ${done}/${tasks.length}" class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-[3px] border ${cls}"></div>`);
+                }
+            }
+
+            return `
+                <div class="glass-subtle rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">🟩 Тепловая карта (16 недель)</div>
+                        <div class="flex items-center gap-1 text-[10px] font-mono text-zinc-500">
+                            <span>Меньше</span>
+                            <span class="w-2.5 h-2.5 rounded-[2px] bg-zinc-900 border border-white/10"></span>
+                            <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-900/70"></span>
+                            <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-600/75"></span>
+                            <span class="w-2.5 h-2.5 rounded-[2px] bg-amber-500"></span>
+                            <span>Макс</span>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto pb-1">
+                        <div class="grid grid-flow-col grid-rows-7 gap-1 w-fit">${cells.join('')}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openBackupModal() {
+            renderBackupModal();
+            document.getElementById('backup-modal').classList.remove('hidden');
         }
 
         function renderBackupModal() {
             const body = document.getElementById('backup-modal-body');
             const connected = Boolean(cloudConfig.token && cloudConfig.gistId);
 
-            // Собираем архив недель
             const weekKeys = Object.keys(state.weeks).sort().reverse();
-            let archiveHtml = '';
-            weekKeys.forEach(wk => {
-                const mon = parseDateISO(wk);
-                const sun = getDateForWeekDay(wk, 6);
+            const archiveHtml = weekKeys.map(wkKey => {
+                const wk = state.weeks[wkKey];
                 let done = 0, total = 0, pomos = 0;
-                const logs = [];
                 for (let i = 0; i < 7; i++) {
-                    const d = state.weeks[wk].days[i];
+                    const d = wk.days[i];
                     if (!d) continue;
                     done += d.tasks.filter(t => t.done).length;
                     total += d.tasks.length;
                     pomos += d.pomodoros || 0;
-                    if (d.journal?.win || d.journal?.loss || d.journal?.goal) {
-                        logs.push({ day: DAY_NAMES_SHORT[i], j: d.journal });
-                    }
                 }
                 const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-                archiveHtml += `
-                    <div class="glass-subtle rounded-xl p-3 space-y-1.5">
-                        <div class="flex items-center justify-between gap-2 text-xs">
-                            <button onclick="selectedWeekKey='${wk}'; closeModal('backup-modal'); renderAll();" class="font-mono font-bold text-amber-300 hover:underline">
-                                ${formatShortRuDate(mon)} — ${formatShortRuDate(sun)}
-                            </button>
-                            <div class="flex items-center gap-2.5">
-                                <span class="font-mono text-zinc-400">${pct}% · 🍅 ${pomos}</span>
-                                <button type="button" onclick="copyWeekSummary('${wk}')" title="Скопировать итоги этой недели"
-                                    class="text-zinc-400 hover:text-amber-300 transition">📋</button>
-                            </div>
+                const mon = parseDateISO(wkKey);
+                const sun = getDateForWeekDay(wkKey, 6);
+                return `
+                    <div class="glass-subtle rounded-xl p-3 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs sm:text-sm font-semibold text-white">${formatShortRuDate(mon)} — ${formatShortRuDate(sun)}</div>
+                            <div class="text-[11px] font-mono text-zinc-400">Задачи: ${done}/${total} (${pct}%) · 🍅 ${pomos}</div>
                         </div>
-                        ${logs.length ? `<div class="text-[11px] text-zinc-400 space-y-1 pt-1 border-t border-white/5">
-                            ${logs.map(l => `<div><span class="text-zinc-500 font-mono">${l.day}:</span> ${escapeHtml(l.j.win || l.j.goal || l.j.loss)}</div>`).join('')}
-                        </div>` : ''}
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="copyWeekSummaryText('${wkKey}')"
+                                class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 text-xs">📋</button>
+                            <button onclick="selectedWeekKey='${wkKey}'; selectedDayIndex=0; closeModal('backup-modal'); renderAll();"
+                                class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-medium">Открыть</button>
+                        </div>
                     </div>
                 `;
-            });
+            }).join('');
 
             body.innerHTML = `
                 <div class="glass-subtle rounded-2xl p-4 space-y-3 border-emerald-500/25">
-                    <div class="flex items-center justify-between">
-                        <h4 class="text-sm font-bold text-emerald-400">☁️ Облако GitHub Gist (Телефон ↔ ПК)</h4>
-                        <span class="text-[11px] font-mono ${connected ? 'text-emerald-400' : 'text-zinc-500'}">${connected ? 'Подключено' : 'Не подключено'}</span>
-                    </div>
-                    <div>
-                        <label class="block text-xs text-zinc-400 mb-1">GitHub Personal Access Token (с правом gist)</label>
-                        <input type="password" id="cloud-token" value="${escapeHtml(cloudConfig.token)}" placeholder="ghp_..."
-                            class="w-full bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label class="block text-xs text-zinc-400">Gist ID (должен быть одинаковым на телефоне и ПК)</label>
-                            ${connected ? `<button type="button" onclick="copyGistId()" class="text-[11px] font-mono text-emerald-400 hover:text-emerald-300">📋 Копировать ID</button>` : ''}
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <div class="text-sm font-bold text-emerald-300">☁️ Облачная синхронизация (GitHub Gist)</div>
+                        <div class="flex items-center gap-2">
+                            ${connected ? `<button type="button" onclick="copyGistId()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-mono text-emerald-200">📋 Копировать ID</button>` : ''}
+                            <span class="text-[11px] font-mono ${connected ? 'text-emerald-400' : 'text-zinc-500'}">${connected ? 'Подключено' : 'Не подключено'}</span>
                         </div>
-                        <input type="text" id="cloud-gist-id" value="${escapeHtml(cloudConfig.gistId)}" placeholder="Оставь пустым при первом подключении"
-                            class="w-full bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 pt-1">
-                        <button onclick="connectCloud()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold">Сохранить и подключить</button>
-                        ${connected ? `
-                            <button onclick="pushToCloud()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-200 text-xs">↑ Отправить</button>
-                            <button onclick="manualCloudPull()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-200 text-xs">↓ Загрузить</button>
-                            <button onclick="disconnectCloud()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs ml-auto">Отключить</button>
-                        ` : ''}
-                    </div>
-                </div>
-
-                ${buildHeatmapHtml(16)}
-
-                ${buildCategoryStatsHtml(selectedWeekKey)}
-
-                <div class="glass-subtle rounded-2xl p-4 flex items-center justify-between gap-3">
-                    <div>
-                        <h4 class="text-sm font-bold text-white">🎧 Плейлисты для фокуса</h4>
-                        <div class="text-xs text-zinc-400 mt-0.5">Сохранено плейлистов: <span class="font-mono text-purple-300 font-semibold">${(state.playlists || []).length}</span></div>
-                    </div>
-                    <button type="button" onclick="openPlaylistModal()"
-                        class="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-200 text-xs font-semibold shrink-0 transition">
-                        Открыть список
-                    </button>
-                </div>
-
-                <div class="glass-subtle rounded-2xl p-4 space-y-2.5">
-                    <h4 class="text-sm font-bold text-white">💾 Локальный бэкап (JSON)</h4>
+                    <p class="text-xs text-zinc-400 leading-relaxed">
+                        Укажи GitHub Personal Access Token (scope: <code class="text-zinc-200">gist</code>). На втором устройстве вставь тот же токен и <b>тот же Gist ID</b>.
+                    </p>
+                    <input id="gh-token-input" type="password" value="${escapeHtml(cloudConfig.token)}" placeholder="GitHub Token (ghp_...)"
+                        class="w-full bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white">
+                    <input id="gh-gist-input" type="text" value="${escapeHtml(cloudConfig.gistId)}" placeholder="Gist ID (должен быть одинаковым на телефоне и ПК)"
+                        class="w-full bg-zinc-950/80 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white">
                     <div class="flex flex-wrap gap-2">
-                        <button onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold hover:bg-amber-500/25">Скачать бэкап (.json)</button>
-                        <label class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-200 text-xs cursor-pointer">
-                            Загрузить из файла
-                            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                        <button onclick="connectAndSyncCloud()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold">Сохранить и синхронизировать</button>
+                        ${connected ? `<button onclick="manualCloudPull()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white">↻ Загрузить из облака</button>` : ''}
+                        ${connected ? `<button onclick="disconnectCloud()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300">Отключить</button>` : ''}
+                    </div>
+                </div>
+
+                ${renderCategoryStatsBlock(selectedWeekKey)}
+                ${renderHeatmapBlock()}
+
+                <div class="glass-subtle rounded-2xl p-4 space-y-3">
+                    <div class="text-sm font-bold text-white">💾 Локальный бэкап (JSON)</div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="exportBackupJSON()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold">Скачать бэкап</button>
+                        <label class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white cursor-pointer">
+                            Восстановить из файла
+                            <input type="file" accept="application/json" onchange="importBackupJSON(event)" class="hidden">
                         </label>
                     </div>
                 </div>
 
                 <div class="space-y-2">
-                    <h4 class="text-sm font-bold text-white">📚 Архив недель и Журнала</h4>
-                    <div class="space-y-2">${archiveHtml || '<div class="text-xs text-zinc-500">Пока нет записей</div>'}</div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-zinc-400">🗂 Архив недель</div>
+                    ${archiveHtml || '<div class="text-xs text-zinc-500">Архив пока пуст</div>'}
                 </div>
             `;
         }
 
-        async function connectCloud() {
-            const token = document.getElementById('cloud-token').value.trim();
-            let gistId = document.getElementById('cloud-gist-id').value.trim();
-            if (!token) {
-                showToast('Вставь GitHub Token', '⚠️');
-                return;
-            }
+        async function connectAndSyncCloud() {
+            const token = document.getElementById('gh-token-input').value.trim();
+            let gistId = document.getElementById('gh-gist-input').value.trim();
+            if (!token) { showToast('Введи GitHub Token', '⚠️'); return; }
+
             try {
+                updateStorageBadge('Подключение к GitHub Gist...', true);
                 if (!gistId) {
                     const res = await fetch('https://api.github.com/gists', {
                         method: 'POST',
-                        headers: {
-                            'Authorization': `Bearer ${token}`,
-                            'Accept': 'application/vnd.github+json',
-                            'Content-Type': 'application/json'
-                        },
+                        headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            description: 'Протокол Джилленхола — синхронизация',
+                            description: 'Gyllenhaal Protocol v2 Sync',
                             public: false,
                             files: { 'gyllenhaal_protocol_v2.json': { content: JSON.stringify(state) } }
                         })
@@ -3456,16 +3137,16 @@
                     lastSyncedVersion = '';
                     localStorage.removeItem(CLOUD_SYNC_VER_KEY);
                 }
-
                 cloudConfig = { token, gistId };
                 localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
                 renderBackupModal();
                 updateStorageBadge('Облако GitHub подключено', true);
-                showToast('Облако GitHub подключено!', '☁️');
+                showToast('Облако GitHub успешно подключено!', '☁️');
                 await pullFromCloud(false, true);
             } catch (err) {
                 console.error(err);
-                showToast('Ошибка подключения: проверь токен (право gist)', '⚠️');
+                updateStorageBadge('Ошибка подключения к GitHub', false);
+                showToast('Не удалось подключиться. Проверь токен и права gist.', '⚠️');
             }
         }
 
@@ -3554,29 +3235,18 @@
             const endDrag = () => {
                 if (!dragging) return;
                 dragging = false;
-                localStorage.setItem(CLOCK_POS_KEY, JSON.stringify({
-                    x: parseFloat(el.style.left) || 24,
-                    y: parseFloat(el.style.top) || 22
-                }));
+                localStorage.setItem(CLOCK_POS_KEY, JSON.stringify({ x: parseFloat(el.style.left) || 24, y: parseFloat(el.style.top) || 22 }));
             };
 
             el.addEventListener('mousedown', e => { startDrag(e.pageX, e.pageY); e.preventDefault(); });
             window.addEventListener('mousemove', e => moveDrag(e.pageX, e.pageY));
             window.addEventListener('mouseup', endDrag);
 
-            el.addEventListener('touchstart', e => {
-                const t = e.touches[0];
-                startDrag(t.pageX, t.pageY);
-            }, { passive: true });
-            window.addEventListener('touchmove', e => {
-                if (!dragging) return;
-                const t = e.touches[0];
-                moveDrag(t.pageX, t.pageY);
-            }, { passive: true });
+            el.addEventListener('touchstart', e => { const t = e.touches[0]; startDrag(t.pageX, t.pageY); }, { passive: true });
+            window.addEventListener('touchmove', e => { if (!dragging) return; const t = e.touches[0]; moveDrag(t.pageX, t.pageY); }, { passive: true });
             window.addEventListener('touchend', endDrag);
         }
 
-        /* Зимний снегопад */
         function updateSnowButtonUI() {
             const btn = document.getElementById('snow-toggle-btn');
             btn.classList.toggle('opacity-40', !snowEnabled);
@@ -3595,10 +3265,7 @@
             let w = 0, h = 0;
             const flakes = [];
 
-            function resize() {
-                w = canvas.width = window.innerWidth;
-                h = canvas.height = window.innerHeight;
-            }
+            function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
             resize();
             window.addEventListener('resize', resize);
 
@@ -3634,22 +3301,14 @@
             requestAnimationFrame(draw);
         }
 
-        // Прокрутка вкладок Арсенала колесом мыши
         document.getElementById('arsenal-tabs-bar').addEventListener('wheel', function (e) {
-            if (Math.abs(e.deltaY) > 0) {
-                e.preventDefault();
-                this.scrollLeft += e.deltaY;
-            }
+            if (Math.abs(e.deltaY) > 0) { e.preventDefault(); this.scrollLeft += e.deltaY; }
         }, { passive: false });
 
-        // Закрытие модалок по клику на фон
         ['task-modal', 'presets-modal', 'custom-timer-modal', 'rituals-modal', 'calendar-modal', 'arsenal-modal', 'backup-modal', 'goal-modal', 'playlist-modal'].forEach(id => {
-            document.getElementById(id).addEventListener('click', e => {
-                if (e.target.id === id) closeModal(id);
-            });
+            document.getElementById(id).addEventListener('click', e => { if (e.target.id === id) closeModal(id); });
         });
 
-        // Горячие клавиши на ПК: Esc — закрыть, Пробел — старт/пауза таймера, F — режим «Фокус»
         window.addEventListener('keydown', e => {
             const tag = (e.target?.tagName || '').toUpperCase();
             const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable;
@@ -3662,29 +3321,16 @@
                 modalIds.forEach(id => closeModal(id));
                 return;
             }
-
             if (isTyping || hasOpenModal || e.ctrlKey || e.metaKey || e.altKey) return;
-
-            if (e.code === 'Space') {
-                e.preventDefault();
-                toggleTimer();
-            } else if (e.code === 'KeyF') {
-                e.preventDefault();
-                if (focusModeActive) closeFocusMode();
-                else openFocusMode();
-            }
+            if (e.code === 'Space') { e.preventDefault(); toggleTimer(); }
+            else if (e.code === 'KeyF') { e.preventDefault(); if (focusModeActive) closeFocusMode(); else openFocusMode(); }
         });
 
-        // Авто-синхронизация при возвращении на вкладку или окно
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && cloudConfig.token && cloudConfig.gistId) {
-                pullFromCloud(true);
-            }
+            if (!document.hidden && cloudConfig.token && cloudConfig.gistId) pullFromCloud(true);
         });
         window.addEventListener('focus', () => {
-            if (cloudConfig.token && cloudConfig.gistId) {
-                pullFromCloud(true);
-            }
+            if (cloudConfig.token && cloudConfig.gistId) pullFromCloud(true);
         });
 
         window.onload = function () {
@@ -3698,22 +3344,14 @@
                 updateLiveClock();
                 tickTimer();
                 const curMin = new Date().getMinutes();
-                if (curMin !== lastCheckedMinute) {
-                    lastCheckedMinute = curMin;
-                    renderSchedule();
-                }
+                if (curMin !== lastCheckedMinute) { lastCheckedMinute = curMin; renderSchedule(); }
             }, 1000);
 
-            // Периодическая синхронизация с облаком каждые 6 сек для живого таймера
             setInterval(() => {
-                if (!document.hidden && cloudConfig.token && cloudConfig.gistId) {
-                    pullFromCloud(true);
-                }
+                if (!document.hidden && cloudConfig.token && cloudConfig.gistId) pullFromCloud(true);
             }, 6000);
 
-            if (cloudConfig.token && cloudConfig.gistId) {
-                pullFromCloud(true);
-            }
+            if (cloudConfig.token && cloudConfig.gistId) pullFromCloud(true);
         };
     </script>
 </body>
