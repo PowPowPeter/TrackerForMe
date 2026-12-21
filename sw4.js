@@ -1,4 +1,8 @@
-const CACHE_NAME = 'gyllenhaal-protocol-v3';
+
+Значок JS-файла
+sw
+
+const CACHE_NAME = 'gyllenhaal-protocol-v4';
 const APP_SHELL = [
     './',
     './index.html',
@@ -9,11 +13,18 @@ const EXTERNAL_PRECACHE = [
     'https://fonts.googleapis.com/css2?family=Inter:wght@100;400;500;600;700;800&family=JetBrains+Mono:wght@100;300;400;500;600;700&display=swap'
 ];
 
-// Установка: кэшируем оболочку приложения и пробуем подтянуть внешнюю статику
+// Установка: кэшируем свежую оболочку приложения (в обход HTTP-кэша браузера) и внешнюю статику
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
-        await cache.addAll(APP_SHELL);
+        await Promise.all(
+            APP_SHELL.map(async url => {
+                const res = await fetch(new Request(url, { cache: 'reload' }));
+                if (res && res.ok) {
+                    await cache.put(url, res);
+                }
+            })
+        );
         await Promise.allSettled(
             EXTERNAL_PRECACHE.map(async url => {
                 try {
@@ -29,7 +40,7 @@ self.addEventListener('install', event => {
     })());
 });
 
-// Активация: удаляем старые версии кэша и берём управление вкладками
+// Активация: удаляем все старые версии кэша (включая v3) и сразу берём управление открытыми вкладками
 self.addEventListener('activate', event => {
     event.waitUntil((async () => {
         const keys = await caches.keys();
@@ -40,14 +51,14 @@ self.addEventListener('activate', event => {
     })());
 });
 
-// Поддержка принудительного обновления воркера со стороны страницы
+// Поддержка немедленной активации нового воркера со стороны страницы
 self.addEventListener('message', event => {
     if (event.data && event.data.type === 'SKIP_WAITING') {
         self.skipWaiting();
     }
 });
 
-// Перехват запросов: сеть с фолбэком на кэш для HTML, кэш-с-обновлением для статики
+// Перехват запросов: Network-first (no-cache) для HTML, Cache-first с обновлением для статики
 self.addEventListener('fetch', event => {
     const req = event.request;
     if (req.method !== 'GET') return;
@@ -63,7 +74,7 @@ self.addEventListener('fetch', event => {
         event.respondWith((async () => {
             const cache = await caches.open(CACHE_NAME);
             try {
-                const netRes = await fetch(req);
+                const netRes = await fetch(new Request(req, { cache: 'no-cache' }));
                 if (netRes && netRes.ok) {
                     cache.put('./index.html', netRes.clone());
                 }
