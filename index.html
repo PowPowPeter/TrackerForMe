@@ -1032,18 +1032,46 @@
             } catch (e) {}
         }
 
+        let swRegistrationRef = null;
+        let swRefreshing = false;
+
         function registerServiceWorker() {
             if (!('serviceWorker' in navigator)) return;
             const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
             if (!isSecure) return;
-            navigator.serviceWorker.register('./sw.js', { scope: './' })
+
+            const hadController = Boolean(navigator.serviceWorker.controller);
+
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!hadController || swRefreshing) return;
+                swRefreshing = true;
+                flushJournalSave();
+                flushReviewSave();
+
+                const activeEl = document.activeElement;
+                const tag = (activeEl?.tagName || '').toUpperCase();
+                const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl?.isContentEditable;
+
+                if (isTyping) {
+                    showActionToast('Установлена новая версия сайта', '🔄', 'Обновить', () => window.location.reload());
+                } else {
+                    showToast('Новая версия установлена — обновляем страницу...', '🔄');
+                    setTimeout(() => window.location.reload(), 650);
+                }
+            });
+
+            navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
                 .then(reg => {
+                    swRegistrationRef = reg;
+                    if (reg.waiting && navigator.serviceWorker.controller) {
+                        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                    }
                     reg.addEventListener('updatefound', () => {
                         const newWorker = reg.installing;
                         if (!newWorker) return;
                         newWorker.addEventListener('statechange', () => {
                             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                                showToast('Доступна новая версия — обнови страницу', '🔄');
+                                newWorker.postMessage({ type: 'SKIP_WAITING' });
                             }
                         });
                     });
@@ -6410,6 +6438,9 @@
                 flushReviewSave();
             } else {
                 if (snowEnabled && snowController.start) snowController.start();
+                if (swRegistrationRef && navigator.onLine) {
+                    swRegistrationRef.update().catch(() => {});
+                }
                 if (cloudConfig.token && cloudConfig.gistId && navigator.onLine) {
                     if (pendingCloudSync) pushToCloud();
                     else pullFromCloud(true);
