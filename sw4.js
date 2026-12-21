@@ -1,7 +1,3 @@
-
-Значок JS-файла
-sw
-
 const CACHE_NAME = 'gyllenhaal-protocol-v4';
 const APP_SHELL = [
     './',
