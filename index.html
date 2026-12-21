@@ -225,7 +225,7 @@
                     class="px-3.5 py-2 rounded-xl glass-card hover:border-white/25 text-xs sm:text-sm font-medium text-zinc-100 flex items-center gap-2 transition">
                     <span>📅</span><span>Календарь</span>
                 </button>
-                <button onclick="openArsenalModal()"
+                <button type="button" id="arsenal-open-btn" onclick="openArsenalModal()"
                     class="px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/35 text-xs sm:text-sm font-medium text-amber-300 flex items-center gap-2 transition">
                     <span>📖</span><span>Арсенал и Вайб</span>
                 </button>
@@ -1068,7 +1068,11 @@
         }
 
         function parseDateISO(str) {
-            const [y, m, d] = str.split('-').map(Number);
+            if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str.trim())) {
+                const now = new Date();
+                return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            }
+            const [y, m, d] = str.trim().split('-').map(Number);
             return new Date(y, m - 1, d);
         }
 
@@ -1328,19 +1332,151 @@
             }
 
             if (!Array.isArray(merged.egeScores)) merged.egeScores = [];
+            merged.egeScores = merged.egeScores
+                .filter(s => s && typeof s === 'object')
+                .map(s => ({
+                    id: String(s.id || uid('ege')),
+                    date: (typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date.trim())) ? s.date.trim() : formatDateISO(new Date()),
+                    subject: String(s.subject || 'ЕГЭ'),
+                    score: Number.isFinite(Number(s.score)) ? Number(s.score) : 0,
+                    maxScore: (Number.isFinite(Number(s.maxScore)) && Number(s.maxScore) > 0) ? Number(s.maxScore) : 100,
+                    mistake: String(s.mistake || '')
+                }));
+
             if (!Array.isArray(merged.brainDump)) merged.brainDump = [];
             if (!Array.isArray(merged.rituals) || merged.rituals.length === 0) merged.rituals = def.rituals;
             if (!Array.isArray(merged.timerPresets) || merged.timerPresets.length === 0) merged.timerPresets = def.timerPresets;
             merged.activeTimer = Object.assign({}, def.activeTimer, merged.activeTimer || {});
 
-            merged.arsenal = Object.assign({}, def.arsenal, merged.arsenal || {});
-            if (!Array.isArray(merged.arsenal.workouts)) merged.arsenal.workouts = def.arsenal.workouts;
-            if (!Array.isArray(merged.arsenal.movies)) merged.arsenal.movies = def.arsenal.movies;
-            if (!Array.isArray(merged.arsenal.books)) merged.arsenal.books = def.arsenal.books;
-            if (!Array.isArray(merged.arsenal.evenings)) merged.arsenal.evenings = def.arsenal.evenings;
-            if (!merged.arsenal.vibe) merged.arsenal.vibe = def.arsenal.vibe;
-            if (!Array.isArray(merged.arsenal.vibe.checklist)) merged.arsenal.vibe.checklist = def.arsenal.vibe.checklist;
-            if (!Array.isArray(merged.arsenal.vibe.phrases)) merged.arsenal.vibe.phrases = def.arsenal.vibe.phrases;
+            const rawArsenal = (merged.arsenal && typeof merged.arsenal === 'object' && !Array.isArray(merged.arsenal))
+                ? merged.arsenal
+                : {};
+            merged.arsenal = Object.assign({}, def.arsenal, rawArsenal);
+
+            // Нормализация тренировок (совместимость со старыми версиями: items / exercises / list / steps / строки)
+            const normalizeWorkoutItems = rawItems => {
+                if (Array.isArray(rawItems)) {
+                    return rawItems
+                        .filter(it => it !== null && it !== undefined)
+                        .map(it => {
+                            if (typeof it === 'string') return it.trim();
+                            if (typeof it === 'object') {
+                                return String(it.text || it.title || it.name || it.exercise || '').trim();
+                            }
+                            return String(it).trim();
+                        })
+                        .filter(Boolean);
+                }
+                if (typeof rawItems === 'string') {
+                    return rawItems.split('\n').map(s => s.trim()).filter(Boolean);
+                }
+                return [];
+            };
+
+            if (!Array.isArray(merged.arsenal.workouts)) {
+                merged.arsenal.workouts = def.arsenal.workouts;
+            } else {
+                merged.arsenal.workouts = merged.arsenal.workouts
+                    .filter(w => w !== null && w !== undefined)
+                    .map((w, idx) => {
+                        if (typeof w === 'string') {
+                            return { id: uid('w'), title: `Тренировка ${idx + 1}`, tag: '', items: [w] };
+                        }
+                        if (typeof w !== 'object') return null;
+                        const itemsSource = w.items ?? w.exercises ?? w.list ?? w.steps ?? w.desc ?? w.text ?? [];
+                        return {
+                            id: String(w.id || uid('w')),
+                            title: String(w.title || w.day || w.name || `Тренировка ${idx + 1}`),
+                            tag: String(w.tag || w.category || ''),
+                            items: normalizeWorkoutItems(itemsSource)
+                        };
+                    })
+                    .filter(Boolean);
+            }
+
+            // Нормализация Кинотеки и Библиотеки
+            const normalizeMediaList = (arr, fallback, prefix) => {
+                if (!Array.isArray(arr)) return fallback;
+                return arr
+                    .filter(it => it !== null && it !== undefined)
+                    .map(it => {
+                        if (typeof it === 'string') {
+                            return { id: uid(prefix), title: it, tag: '', note: '', done: false };
+                        }
+                        if (typeof it !== 'object') return null;
+                        return {
+                            id: String(it.id || uid(prefix)),
+                            title: String(it.title || it.name || 'Без названия'),
+                            tag: String(it.tag || it.category || ''),
+                            note: String(it.note || it.desc || it.comment || ''),
+                            done: Boolean(it.done)
+                        };
+                    })
+                    .filter(Boolean);
+            };
+            merged.arsenal.movies = normalizeMediaList(merged.arsenal.movies, def.arsenal.movies, 'm');
+            merged.arsenal.books = normalizeMediaList(merged.arsenal.books, def.arsenal.books, 'b');
+
+            // Нормализация Идей для вечера
+            if (!Array.isArray(merged.arsenal.evenings)) {
+                merged.arsenal.evenings = def.arsenal.evenings;
+            } else {
+                merged.arsenal.evenings = merged.arsenal.evenings
+                    .filter(e => e !== null && e !== undefined)
+                    .map(e => {
+                        if (typeof e === 'string') return { id: uid('ev'), title: e, desc: '' };
+                        if (typeof e !== 'object') return null;
+                        return {
+                            id: String(e.id || uid('ev')),
+                            title: String(e.title || e.name || 'Идея'),
+                            desc: String(e.desc || e.note || e.text || '')
+                        };
+                    })
+                    .filter(Boolean);
+            }
+
+            // Нормализация Вайба и Подачи
+            if (!merged.arsenal.vibe || typeof merged.arsenal.vibe !== 'object' || Array.isArray(merged.arsenal.vibe)) {
+                const legacyArr = Array.isArray(merged.arsenal.vibe) ? merged.arsenal.vibe : null;
+                merged.arsenal.vibe = {
+                    vibeClassicMerged: false,
+                    checklist: legacyArr || def.arsenal.vibe.checklist,
+                    phrases: def.arsenal.vibe.phrases
+                };
+            }
+            if (!Array.isArray(merged.arsenal.vibe.checklist)) {
+                merged.arsenal.vibe.checklist = def.arsenal.vibe.checklist;
+            } else {
+                merged.arsenal.vibe.checklist = merged.arsenal.vibe.checklist
+                    .filter(x => x !== null && x !== undefined)
+                    .map(x => {
+                        if (typeof x === 'string') return { id: uid('vc'), text: x, done: false };
+                        if (typeof x !== 'object') return null;
+                        return {
+                            id: String(x.id || uid('vc')),
+                            text: String(x.text || x.title || ''),
+                            done: Boolean(x.done)
+                        };
+                    })
+                    .filter(x => x && x.text);
+            }
+
+            if (!Array.isArray(merged.arsenal.vibe.phrases)) {
+                merged.arsenal.vibe.phrases = def.arsenal.vibe.phrases;
+            } else {
+                merged.arsenal.vibe.phrases = merged.arsenal.vibe.phrases
+                    .filter(x => x !== null && x !== undefined)
+                    .map(x => {
+                        if (typeof x === 'string') return { id: uid('vp'), trigger: '«Ты что грустный такой?»', reply: x };
+                        if (typeof x !== 'object') return null;
+                        return {
+                            id: String(x.id || uid('vp')),
+                            trigger: String(x.trigger || x.q || '«Ты что грустный такой?»'),
+                            reply: String(x.reply || x.a || x.text || '')
+                        };
+                    })
+                    .filter(x => x && x.reply);
+            }
 
             if (!merged.arsenal.vibe.vibeClassicMerged) {
                 const existingCheckIds = new Set(merged.arsenal.vibe.checklist.map(x => x.id));
@@ -1354,7 +1490,30 @@
                 merged.arsenal.vibe.vibeClassicMerged = true;
             }
 
-            if (!Array.isArray(merged.arsenal.customTabs)) merged.arsenal.customTabs = [];
+            // Нормализация пользовательских вкладок Арсенала
+            if (!Array.isArray(merged.arsenal.customTabs)) {
+                merged.arsenal.customTabs = [];
+            } else {
+                merged.arsenal.customTabs = merged.arsenal.customTabs
+                    .filter(t => t && typeof t === 'object')
+                    .map(t => ({
+                        id: String(t.id || uid('atab')),
+                        title: String(t.title || t.name || 'Своя вкладка'),
+                        items: Array.isArray(t.items)
+                            ? t.items
+                                .filter(it => it !== null && it !== undefined)
+                                .map(it => typeof it === 'string'
+                                    ? { id: uid('ci'), title: it, note: '', done: false }
+                                    : (typeof it === 'object' ? {
+                                        id: String(it.id || uid('ci')),
+                                        title: String(it.title || it.text || it.name || ''),
+                                        note: String(it.note || it.desc || ''),
+                                        done: Boolean(it.done)
+                                    } : null))
+                                .filter(Boolean)
+                            : []
+                    }));
+            }
 
             // Нормализация существующих недель
             Object.keys(merged.weeks).forEach(wkKey => {
@@ -3747,12 +3906,54 @@
            12. АРСЕНАЛ, ПРОБНИКИ ЕГЭ (SVG-ГРАФИК) И ВАЙБ
            ========================================================= */
         function openArsenalModal(tabOverride = null) {
-            if (tabOverride) activeArsenalTab = tabOverride;
+            const modal = document.getElementById('arsenal-modal');
+            if (!modal) return;
+            if (!state) loadState();
+            if (typeof tabOverride === 'string' && tabOverride) {
+                activeArsenalTab = tabOverride;
+            }
+            modal.classList.remove('hidden');
+            try {
+                renderArsenal();
+            } catch (err) {
+                console.error('renderArsenal error:', err);
+                state = ensureStateIntegrity(state);
+                activeArsenalTab = 'workouts';
+                try {
+                    renderArsenal();
+                } catch (err2) {
+                    console.error('renderArsenal fallback error:', err2);
+                    const content = document.getElementById('arsenal-content');
+                    if (content) {
+                        content.innerHTML = `
+                            <div class="glass-subtle rounded-2xl p-5 text-center space-y-3">
+                                <div class="text-sm font-bold text-rose-300">Не удалось отобразить сохранённый Арсенал</div>
+                                <p class="text-xs text-zinc-400">В локальном хранилище или облаке оказался повреждённый формат данных.</p>
+                                <button type="button" onclick="resetArsenalToDefault()"
+                                    class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition">
+                                    Восстановить Арсенал по умолчанию
+                                </button>
+                            </div>
+                        `;
+                    }
+                }
+            }
+        }
+
+        function resetArsenalToDefault() {
+            const def = createDefaultState();
+            state.arsenal = def.arsenal;
+            activeArsenalTab = 'workouts';
+            saveState();
             renderArsenal();
-            document.getElementById('arsenal-modal').classList.remove('hidden');
+            showToast('Арсенал восстановлен по умолчанию', '✨');
         }
 
         function renderArsenal() {
+            if (!state || !state.arsenal) {
+                state = ensureStateIntegrity(state);
+            }
+            const customTabs = Array.isArray(state.arsenal.customTabs) ? state.arsenal.customTabs : [];
             const bar = document.getElementById('arsenal-tabs-bar');
             const tabs = [
                 { id: 'workouts', label: 'Домашние тренировки' },
@@ -3761,7 +3962,7 @@
                 { id: 'books', label: 'Библиотека (чек-лист)' },
                 { id: 'evenings', label: 'Идеи для вечера' },
                 { id: 'vibe', label: '✨ Вайб и Подача' },
-                ...state.arsenal.customTabs.map(t => ({ id: t.id, label: t.title, custom: true }))
+                ...customTabs.filter(t => t && t.id).map(t => ({ id: t.id, label: t.title || 'Своя вкладка', custom: true }))
             ];
 
             bar.innerHTML = '';
@@ -3797,32 +3998,48 @@
         }
 
         function renderWorkoutsTab(container) {
-            state.arsenal.workouts.forEach(w => {
+            const workouts = Array.isArray(state.arsenal.workouts) ? state.arsenal.workouts : [];
+            workouts.forEach(w => {
+                if (!w || typeof w !== 'object') return;
+                if (!Array.isArray(w.items)) w.items = [];
                 const box = document.createElement('div');
                 box.className = 'glass-subtle rounded-2xl p-4 space-y-2.5';
                 box.innerHTML = `
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <h4 class="text-sm font-bold text-amber-400">${escapeHtml(w.title)}</h4>
+                            <h4 class="text-sm font-bold text-amber-400">${escapeHtml(w.title || 'Тренировка')}</h4>
                             ${w.tag ? `<span class="px-2 py-0.5 rounded-md text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${escapeHtml(w.tag)}</span>` : ''}
                         </div>
-                        <button onclick="deleteWorkoutBlock('${w.id}')" class="text-[11px] text-zinc-500 hover:text-rose-400 shrink-0">Удалить блок</button>
+                        <button type="button" class="wb-del-block text-[11px] text-zinc-500 hover:text-rose-400 shrink-0">Удалить блок</button>
                     </div>
                     <ul class="space-y-1.5">
                         ${w.items.map((item, idx) => `
                             <li class="flex items-start justify-between gap-2 text-xs sm:text-sm text-zinc-200">
                                 <div class="flex items-start gap-2"><span class="text-amber-400 mt-0.5">•</span><span>${escapeHtml(item)}</span></div>
-                                <button onclick="deleteWorkoutItem('${w.id}', ${idx})" class="text-zinc-600 hover:text-rose-400 text-xs shrink-0">✕</button>
+                                <button type="button" data-idx="${idx}" class="wb-del-item text-zinc-600 hover:text-rose-400 text-xs shrink-0">✕</button>
                             </li>
                         `).join('')}
                     </ul>
                     <div class="flex gap-2 pt-2">
-                        <input id="wi-${w.id}" type="text" placeholder="Добавить упражнение в этот день..."
-                            onkeydown="if(event.key==='Enter') addWorkoutItem('${w.id}')"
-                            class="flex-1 bg-zinc-950/70 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
-                        <button onclick="addWorkoutItem('${w.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold hover:bg-amber-500/25">+ Добавить</button>
+                        <input type="text" placeholder="Добавить упражнение в этот день..."
+                            class="wb-add-input flex-1 bg-zinc-950/70 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                        <button type="button" class="wb-add-btn px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-semibold hover:bg-amber-500/25">+ Добавить</button>
                     </div>
                 `;
+                box.querySelector('.wb-del-block').addEventListener('click', () => deleteWorkoutBlock(w.id));
+                box.querySelectorAll('.wb-del-item').forEach(btn => {
+                    btn.addEventListener('click', () => deleteWorkoutItem(w.id, Number(btn.dataset.idx)));
+                });
+                const addInput = box.querySelector('.wb-add-input');
+                const submitItem = () => {
+                    const val = addInput.value.trim();
+                    if (!val) return;
+                    w.items.push(val);
+                    saveState();
+                    renderArsenal();
+                };
+                addInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitItem(); });
+                box.querySelector('.wb-add-btn').addEventListener('click', submitItem);
                 container.appendChild(box);
             });
 
@@ -4410,6 +4627,7 @@
             header.querySelector('#ctab-del-tab-btn').addEventListener('click', () => deleteCustomArsenalTab(tab.id));
             container.appendChild(header);
 
+            if (!Array.isArray(tab.items)) tab.items = [];
             tab.items.forEach(it => {
                 const row = document.createElement('div');
                 row.className = `rounded-xl p-3 border flex items-start gap-2.5 ${it.done ? 'bg-emerald-500/10 border-emerald-500/35' : 'glass-subtle'}`;
@@ -5441,7 +5659,11 @@
             flushReviewSave();
         });
 
-        window.onload = function () {
+        let appBootstrapped = false;
+        function bootstrapApp() {
+            if (appBootstrapped) return;
+            appBootstrapped = true;
+
             domCache.clock = document.getElementById('floating-clock');
             domCache.timerDisplay = document.getElementById('timer-display');
             domCache.focusTimerDisplay = document.getElementById('focus-timer-display');
@@ -5473,7 +5695,14 @@
                 }
                 scheduleNextCloudPoll();
             }
-        };
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootstrapApp);
+        } else {
+            bootstrapApp();
+        }
+        window.addEventListener('load', bootstrapApp);
     </script>
 </body>
 </html>
