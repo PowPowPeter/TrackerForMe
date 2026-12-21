@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2309090b'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%23f59e0b' stroke-opacity='0.45' stroke-width='2'/%3E%3Cpath d='M32 12l5.2 13.6L51 31l-13.8 5.4L32 50l-5.2-13.6L13 31l13.8-5.4z' fill='%23f59e0b'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%2309090b'/%3E%3Cpath d='M90 34l14.5 38.5L143 87l-38.5 14.5L90 140l-14.5-38.5L37 87l38.5-14.5z' fill='%23f59e0b'/%3E%3C/svg%3E">
-    <link id="pwa-manifest" rel="manifest" href="">
+    <link id="pwa-manifest" rel="manifest" href="./manifest.json">
     <title>Протокол Джилленхола · Путь к звёздам</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -838,7 +838,7 @@
     </div>
 
     <!-- Тост-уведомление -->
-    <div id="toast-box" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] glass-card px-4 py-2.5 rounded-2xl border-amber-500/40 shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm text-white">
+    <div id="toast-box" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] max-w-[92vw] glass-card px-4 py-2.5 rounded-2xl border-amber-500/40 shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm text-white">
         <span id="toast-icon">✨</span>
         <span id="toast-text">Готово</span>
     </div>
@@ -939,6 +939,12 @@
         let editingLowBatteryId = null;
         let editingEgeId = null;
         let selectedEgeSubject = 'Все';
+        let errorBankFilter = 'due'; // 'due' | 'active' | 'mastered'
+        let summaryMode = 'month';   // 'month' | 'year'
+        let summaryYear = new Date().getFullYear();
+        let summaryMonth = new Date().getMonth();
+        let summaryShowAllWins = false;
+        let summaryCopyFullWins = false;
         let expandedGoalId = null;
         let editingGoalId = null;
 
@@ -992,6 +998,8 @@
            3. УТИЛИТЫ ДАТ, СТРОК И PWA MANIFEST
            ========================================================= */
         function initDynamicManifest() {
+            // На GitHub Pages / localhost используется статический ./manifest.json
+            if (location.protocol === 'http:' || location.protocol === 'https:') return;
             try {
                 const manifest = {
                     name: 'Протокол Джилленхола · Путь к звёздам',
@@ -1022,6 +1030,25 @@
                 const link = document.getElementById('pwa-manifest');
                 if (link) link.setAttribute('href', url);
             } catch (e) {}
+        }
+
+        function registerServiceWorker() {
+            if (!('serviceWorker' in navigator)) return;
+            const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+            if (!isSecure) return;
+            navigator.serviceWorker.register('./sw.js', { scope: './' })
+                .then(reg => {
+                    reg.addEventListener('updatefound', () => {
+                        const newWorker = reg.installing;
+                        if (!newWorker) return;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                showToast('Доступна новая версия — обнови страницу', '🔄');
+                            }
+                        });
+                    });
+                })
+                .catch(err => console.warn('SW registration skipped:', err));
         }
 
         function nowSynced() {
@@ -1076,6 +1103,43 @@
             return new Date(y, m - 1, d);
         }
 
+        function addDaysLocalISO(isoStr, days) {
+            const d = parseDateISO(isoStr);
+            d.setDate(d.getDate() + days);
+            return formatDateISO(d);
+        }
+
+        function diffDaysLocalISO(fromISO, toISO) {
+            const a = parseDateISO(fromISO);
+            const b = parseDateISO(toISO);
+            return Math.round((b - a) / 86400000);
+        }
+
+        function copyTextSafe(text, okMsg = 'Скопировано в буфер!') {
+            const fallback = () => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(okMsg, '📋');
+                } catch (e) {
+                    showToast('Не удалось скопировать текст', '⚠️');
+                }
+                document.body.removeChild(ta);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text)
+                    .then(() => showToast(okMsg, '📋'))
+                    .catch(fallback);
+            } else {
+                fallback();
+            }
+        }
+
         function getMondayOf(date) {
             const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
             const day = d.getDay();
@@ -1115,6 +1179,34 @@
             toastTimeout = setTimeout(() => box.classList.add('hidden'), 2800);
         }
 
+        function showActionToast(text, icon, btnLabel, onAction) {
+            const box = document.getElementById('toast-box');
+            const textEl = document.getElementById('toast-text');
+            document.getElementById('toast-icon').textContent = icon;
+            textEl.innerHTML = '';
+            const wrap = document.createElement('span');
+            wrap.className = 'inline-flex flex-wrap items-center gap-2';
+            const msgSpan = document.createElement('span');
+            msgSpan.textContent = text;
+            const actBtn = document.createElement('button');
+            actBtn.type = 'button';
+            actBtn.textContent = btnLabel;
+            actBtn.className = 'px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold transition shrink-0';
+            actBtn.addEventListener('click', () => {
+                onAction();
+                box.classList.add('hidden');
+            });
+            wrap.appendChild(msgSpan);
+            wrap.appendChild(actBtn);
+            textEl.appendChild(wrap);
+            box.classList.remove('hidden');
+            box.classList.remove('toast-anim');
+            void box.offsetWidth;
+            box.classList.add('toast-anim');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => box.classList.add('hidden'), 6500);
+        }
+
         function setPendingCloudSync(val) {
             pendingCloudSync = Boolean(val);
             try {
@@ -1142,6 +1234,8 @@
                 goalCountdown: { title: '', targetDate: '' },
                 goals: [],
                 egeScores: [],
+                errorBank: [],
+                dismissedMockIds: [],
                 brainDump: [],
                 rituals: [
                     { id: 'r1', title: 'Утренний «Холодный старт»', subtitle: 'Вода + холодное умывание + 5 мин без экрана' },
@@ -1394,28 +1488,36 @@
                     .filter(Boolean);
             }
 
-            // Нормализация Кинотеки и Библиотеки
-            const normalizeMediaList = (arr, fallback, prefix) => {
+            // Нормализация Кинотеки и Библиотеки (с сохранением finishedAt у книг)
+            const normalizeMediaList = (arr, fallback, prefix, keepFinishedAt = false) => {
                 if (!Array.isArray(arr)) return fallback;
                 return arr
                     .filter(it => it !== null && it !== undefined)
                     .map(it => {
                         if (typeof it === 'string') {
-                            return { id: uid(prefix), title: it, tag: '', note: '', done: false };
+                            const base = { id: uid(prefix), title: it, tag: '', note: '', done: false };
+                            if (keepFinishedAt) base.finishedAt = null;
+                            return base;
                         }
                         if (typeof it !== 'object') return null;
-                        return {
+                        const item = {
                             id: String(it.id || uid(prefix)),
                             title: String(it.title || it.name || 'Без названия'),
                             tag: String(it.tag || it.category || ''),
                             note: String(it.note || it.desc || it.comment || ''),
                             done: Boolean(it.done)
                         };
+                        if (keepFinishedAt) {
+                            item.finishedAt = (item.done && typeof it.finishedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.finishedAt.trim()))
+                                ? it.finishedAt.trim()
+                                : null;
+                        }
+                        return item;
                     })
                     .filter(Boolean);
             };
-            merged.arsenal.movies = normalizeMediaList(merged.arsenal.movies, def.arsenal.movies, 'm');
-            merged.arsenal.books = normalizeMediaList(merged.arsenal.books, def.arsenal.books, 'b');
+            merged.arsenal.movies = normalizeMediaList(merged.arsenal.movies, def.arsenal.movies, 'm', false);
+            merged.arsenal.books = normalizeMediaList(merged.arsenal.books, def.arsenal.books, 'b', true);
 
             // Нормализация Идей для вечера
             if (!Array.isArray(merged.arsenal.evenings)) {
@@ -1519,6 +1621,45 @@
             Object.keys(merged.weeks).forEach(wkKey => {
                 normalizeWeekObject(merged.weeks[wkKey]);
             });
+
+            // Нормализация Банка ошибок и автосинхронизация с пробниками ЕГЭ
+            if (!Array.isArray(merged.dismissedMockIds)) merged.dismissedMockIds = [];
+            merged.dismissedMockIds = Array.from(new Set(merged.dismissedMockIds.filter(Boolean).map(String)));
+
+            if (!Array.isArray(merged.errorBank)) merged.errorBank = [];
+            const todayISOForMig = formatDateISO(new Date());
+            merged.errorBank = merged.errorBank
+                .filter(e => e && typeof e === 'object')
+                .map(e => {
+                    const rawStage = Number(e.stage);
+                    const stage = [0, 1, 2, 3].includes(rawStage) ? rawStage : 0;
+                    const status = (e.status === 'mastered' || stage === 3) ? 'mastered' : 'active';
+                    const srcDate = (typeof e.sourceDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.sourceDate.trim()))
+                        ? e.sourceDate.trim()
+                        : todayISOForMig;
+                    const defaultInterval = stage === 0 ? 3 : (stage === 1 ? 7 : 14);
+                    const nextDate = (typeof e.nextReviewDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.nextReviewDate.trim()))
+                        ? e.nextReviewDate.trim()
+                        : addDaysLocalISO(srcDate, defaultInterval);
+                    const lastRev = (typeof e.lastReviewedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.lastReviewedAt.trim()))
+                        ? e.lastReviewedAt.trim()
+                        : null;
+                    return {
+                        id: String(e.id || uid('err')),
+                        subject: String(e.subject || 'ЕГЭ'),
+                        topic: String(e.topic || '').trim(),
+                        sourceMockId: e.sourceMockId ? String(e.sourceMockId) : null,
+                        sourceDate: srcDate,
+                        stage: status === 'mastered' ? 3 : stage,
+                        nextReviewDate: nextDate,
+                        lastReviewedAt: lastRev,
+                        status,
+                        note: String(e.note || '')
+                    };
+                })
+                .filter(e => e.topic);
+
+            syncErrorBankFromMocks(merged);
 
             // Одноразовая безопасная очистка накопленных пустых недель
             if (!merged.emptyWeeksCleaned) {
@@ -1990,6 +2131,7 @@
             renderTimerUI();
             renderBrainDump();
             renderJournal();
+            updateErrorBankBadges();
         }
 
         /* =========================================================
@@ -3240,6 +3382,19 @@
             renderWeekNavigation();
             renderDaySummary();
             renderSchedule();
+
+            if (t.done && t.errorBankId) {
+                const errItem = (state.errorBank || []).find(x => x.id === t.errorBankId && x.status === 'active');
+                if (errItem) {
+                    const shortTopic = errItem.topic.length > 38 ? errItem.topic.slice(0, 38) + '…' : errItem.topic;
+                    showActionToast(
+                        `Повтор «${shortTopic}» закрыт`,
+                        '🧠',
+                        'Засчитать повтор ✓',
+                        () => markErrorReviewed(errItem.id)
+                    );
+                }
+            }
         }
 
         function openTaskModal(taskId = null) {
@@ -3970,11 +4125,17 @@
                 const active = activeArsenalTab === t.id;
                 const btn = document.createElement('button');
                 btn.type = 'button';
+                btn.dataset.tabId = t.id;
                 btn.onclick = () => { activeArsenalTab = t.id; renderArsenal(); };
                 btn.className = `px-3.5 py-2 rounded-full text-xs font-medium whitespace-nowrap shrink-0 border transition ${
                     active ? 'bg-amber-500/15 border-amber-500/60 text-amber-300 font-semibold' : 'bg-zinc-900/70 border-white/10 text-zinc-400 hover:text-white'
                 }`;
-                btn.textContent = t.label;
+                if (t.id === 'ege') {
+                    const dueCnt = getDueErrorCount();
+                    btn.textContent = dueCnt > 0 ? `${t.label} (${dueCnt})` : t.label;
+                } else {
+                    btn.textContent = t.label;
+                }
                 bar.appendChild(btn);
             });
 
@@ -4309,6 +4470,343 @@
                 });
             }
             container.appendChild(list);
+
+            // Секция «Банк ошибок с повторением»
+            const ebHost = document.createElement('div');
+            ebHost.id = 'ege-error-bank-section';
+            container.appendChild(ebHost);
+            renderErrorBankSection();
+        }
+
+        const ERROR_REVIEW_DAYS = [3, 7, 14];
+
+        function syncErrorBankFromMocks(targetState = state) {
+            if (!targetState) return;
+            if (!Array.isArray(targetState.errorBank)) targetState.errorBank = [];
+            if (!Array.isArray(targetState.dismissedMockIds)) targetState.dismissedMockIds = [];
+
+            const dismissed = new Set(targetState.dismissedMockIds);
+            const byMockId = new Map();
+            targetState.errorBank.forEach(item => {
+                if (item && item.sourceMockId) byMockId.set(item.sourceMockId, item);
+            });
+
+            (targetState.egeScores || []).forEach(mock => {
+                const mistake = String(mock?.mistake || '').trim();
+                if (!mistake || !mock?.id || dismissed.has(mock.id)) return;
+                const existing = byMockId.get(mock.id);
+                if (!existing) {
+                    const srcDate = (typeof mock.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(mock.date))
+                        ? mock.date
+                        : formatDateISO(new Date());
+                    const entry = {
+                        id: uid('err'),
+                        subject: String(mock.subject || 'ЕГЭ'),
+                        topic: mistake,
+                        sourceMockId: mock.id,
+                        sourceDate: srcDate,
+                        stage: 0,
+                        nextReviewDate: addDaysLocalISO(srcDate, ERROR_REVIEW_DAYS[0]),
+                        lastReviewedAt: null,
+                        status: 'active',
+                        note: ''
+                    };
+                    targetState.errorBank.push(entry);
+                    byMockId.set(mock.id, entry);
+                } else {
+                    // Обновляем предмет и формулировку, сохраняя ручной этап повторения
+                    existing.subject = String(mock.subject || existing.subject);
+                    existing.topic = mistake;
+                }
+            });
+        }
+
+        function getDueErrorCount() {
+            const todayISO = formatDateISO(new Date());
+            return (state?.errorBank || []).filter(e => e.status === 'active' && e.nextReviewDate <= todayISO).length;
+        }
+
+        function updateErrorBankBadges() {
+            const due = getDueErrorCount();
+            const headerBtn = document.getElementById('arsenal-open-btn');
+            if (headerBtn) {
+                let badge = headerBtn.querySelector('.arsenal-due-badge');
+                if (due > 0) {
+                    if (!badge) {
+                        badge = document.createElement('span');
+                        badge.className = 'arsenal-due-badge px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500 text-zinc-950 leading-none';
+                        headerBtn.appendChild(badge);
+                    }
+                    badge.textContent = due;
+                    badge.title = `Тем ЕГЭ к повторению: ${due}`;
+                } else if (badge) {
+                    badge.remove();
+                }
+            }
+            const egeTabBtn = document.querySelector('#arsenal-tabs-bar button[data-tab-id="ege"]');
+            if (egeTabBtn) {
+                egeTabBtn.textContent = due > 0 ? `📈 Пробники ЕГЭ (${due})` : '📈 Пробники ЕГЭ';
+            }
+        }
+
+        function markErrorReviewed(id) {
+            const item = (state.errorBank || []).find(x => x.id === id);
+            if (!item) return;
+            const todayISO = formatDateISO(new Date());
+            item.lastReviewedAt = todayISO;
+            if (item.stage === 0) {
+                item.stage = 1;
+                item.nextReviewDate = addDaysLocalISO(todayISO, ERROR_REVIEW_DAYS[1]);
+                item.status = 'active';
+                showToast('Этап 1/3 закрыт — следующий повтор через 7 дн.', '✅');
+            } else if (item.stage === 1) {
+                item.stage = 2;
+                item.nextReviewDate = addDaysLocalISO(todayISO, ERROR_REVIEW_DAYS[2]);
+                item.status = 'active';
+                showToast('Этап 2/3 закрыт — контрольный повтор через 14 дн.', '✅');
+            } else {
+                item.stage = 3;
+                item.status = 'mastered';
+                showToast('Тема закреплена и перенесена в «Закреплённые»!', '🏆');
+            }
+            saveState();
+            updateErrorBankBadges();
+            renderErrorBankSection();
+        }
+
+        function resetErrorStage(id) {
+            const item = (state.errorBank || []).find(x => x.id === id);
+            if (!item) return;
+            const todayISO = formatDateISO(new Date());
+            item.stage = 0;
+            item.status = 'active';
+            item.lastReviewedAt = todayISO;
+            item.nextReviewDate = addDaysLocalISO(todayISO, ERROR_REVIEW_DAYS[0]);
+            saveState();
+            updateErrorBankBadges();
+            renderErrorBankSection();
+            showToast('Возвращено на этап 1 — напомним через 3 дня', '🔁');
+        }
+
+        function deleteErrorBankItem(id) {
+            const item = (state.errorBank || []).find(x => x.id === id);
+            if (!item) return;
+            if (item.sourceMockId) {
+                if (!Array.isArray(state.dismissedMockIds)) state.dismissedMockIds = [];
+                if (!state.dismissedMockIds.includes(item.sourceMockId)) {
+                    state.dismissedMockIds.push(item.sourceMockId);
+                }
+            }
+            state.errorBank = state.errorBank.filter(x => x.id !== id);
+            saveState();
+            updateErrorBankBadges();
+            renderErrorBankSection();
+            showToast('Тема удалена из банка ошибок', '🗑️');
+        }
+
+        function addManualErrorBankItem(subject, topic, note) {
+            const cleanSubj = String(subject || '').trim() || 'Профмат';
+            const cleanTopic = String(topic || '').trim();
+            if (!cleanTopic) {
+                showToast('Введи тему или формулировку ошибки', '⚠️');
+                return;
+            }
+            const todayISO = formatDateISO(new Date());
+            state.errorBank.unshift({
+                id: uid('err'),
+                subject: cleanSubj,
+                topic: cleanTopic,
+                sourceMockId: null,
+                sourceDate: todayISO,
+                stage: 0,
+                nextReviewDate: addDaysLocalISO(todayISO, ERROR_REVIEW_DAYS[0]),
+                lastReviewedAt: null,
+                status: 'active',
+                note: String(note || '').trim()
+            });
+            saveState();
+            updateErrorBankBadges();
+            renderErrorBankSection();
+            showToast('Тема добавлена в банк ошибок', '🧠');
+        }
+
+        function addErrorToTodaySchedule(id) {
+            const item = (state.errorBank || []).find(x => x.id === id);
+            if (!item) return;
+            const now = new Date();
+            const todayWk = getWeekKey(now);
+            const todayIdx = getDayIndexMon0(now);
+            const todayData = getMutableDayData(todayWk, todayIdx);
+
+            if (todayData.tasks.some(t => t.errorBankId === item.id)) {
+                showToast('Эта тема уже добавлена в расписание на сегодня', '📌');
+                return;
+            }
+
+            todayData.tasks.push({
+                id: uid('task'),
+                time: '',
+                title: `Повтор ЕГЭ [${item.subject}]: ${item.topic}`,
+                category: 'ЕГЭ / Учёба',
+                done: false,
+                errorBankId: item.id
+            });
+            todayData.presetId = 'custom';
+            saveState();
+
+            if (selectedWeekKey === todayWk) {
+                renderWeekNavigation();
+                if (selectedDayIndex === todayIdx) {
+                    renderDaySummary();
+                    renderSchedule();
+                }
+            }
+            showToast('Добавлено в расписание на сегодня', '📅');
+        }
+
+        function renderErrorBankSection() {
+            const host = document.getElementById('ege-error-bank-section');
+            if (!host) return;
+            host.innerHTML = '';
+
+            const todayISO = formatDateISO(new Date());
+            const all = (state.errorBank || []).filter(e => selectedEgeSubject === 'Все' || e.subject === selectedEgeSubject);
+            const dueItems = all.filter(e => e.status === 'active' && e.nextReviewDate <= todayISO);
+            const activeItems = all
+                .filter(e => e.status === 'active')
+                .slice()
+                .sort((a, b) => (a.nextReviewDate || '').localeCompare(b.nextReviewDate || ''));
+            const masteredItems = all.filter(e => e.status === 'mastered');
+
+            const visible = errorBankFilter === 'due' ? dueItems
+                : errorBankFilter === 'active' ? activeItems
+                : masteredItems;
+
+            const wrap = document.createElement('div');
+            wrap.className = 'glass-subtle rounded-2xl p-4 space-y-3 border-amber-500/20';
+
+            const header = document.createElement('div');
+            header.className = 'flex flex-wrap items-center justify-between gap-2';
+            header.innerHTML = `
+                <div>
+                    <h4 class="text-sm font-bold text-white">🧠 Банк ошибок с повторением</h4>
+                    <div class="text-[11px] font-mono text-zinc-400">Интервалы: +3 дн. → +7 дн. → +14 дн. → закреплено</div>
+                </div>
+                <div class="flex flex-wrap gap-1.5" id="eb-filter-pills"></div>
+            `;
+            const pillsRow = header.querySelector('#eb-filter-pills');
+            [
+                { id: 'due', label: `К повтору (${dueItems.length})` },
+                { id: 'active', label: `Все активные (${activeItems.length})` },
+                { id: 'mastered', label: `Закреплённые (${masteredItems.length})` }
+            ].forEach(f => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = f.label;
+                btn.className = `px-2.5 py-1 rounded-full text-[11px] border transition ${
+                    errorBankFilter === f.id
+                        ? 'bg-amber-500/20 border-amber-500/60 text-amber-300 font-semibold'
+                        : 'bg-zinc-950/60 border-white/10 text-zinc-400 hover:text-zinc-200'
+                }`;
+                btn.addEventListener('click', () => {
+                    errorBankFilter = f.id;
+                    renderErrorBankSection();
+                });
+                pillsRow.appendChild(btn);
+            });
+            wrap.appendChild(header);
+
+            // Компактная форма ручного добавления слабой темы
+            const defaultSubj = selectedEgeSubject !== 'Все' ? selectedEgeSubject : 'Профмат';
+            const form = document.createElement('div');
+            form.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1';
+            form.innerHTML = `
+                <input id="eb-manual-subject" type="text" list="ege-subjects-datalist" value="${escapeHtml(defaultSubj)}" placeholder="Предмет"
+                    class="sm:col-span-3 bg-zinc-950/80 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                <input id="eb-manual-topic" type="text" placeholder="Слабая тема / ошибка..."
+                    class="sm:col-span-4 bg-zinc-950/80 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500">
+                <input id="eb-manual-note" type="text" placeholder="Ловушка / № задания (необяз.)"
+                    class="sm:col-span-3 bg-zinc-950/80 border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500">
+                <button type="button" id="eb-manual-add-btn"
+                    class="sm:col-span-2 px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/45 text-amber-300 text-xs font-bold transition">+ Тема</button>
+            `;
+            const submitManual = () => {
+                const s = form.querySelector('#eb-manual-subject').value;
+                const t = form.querySelector('#eb-manual-topic').value;
+                const n = form.querySelector('#eb-manual-note').value;
+                addManualErrorBankItem(s, t, n);
+            };
+            form.querySelector('#eb-manual-add-btn').addEventListener('click', submitManual);
+            form.querySelector('#eb-manual-topic').addEventListener('keydown', e => { if (e.key === 'Enter') submitManual(); });
+            form.querySelector('#eb-manual-note').addEventListener('keydown', e => { if (e.key === 'Enter') submitManual(); });
+            wrap.appendChild(form);
+
+            // Список тем Банка ошибок
+            const list = document.createElement('div');
+            list.className = 'space-y-2';
+            if (visible.length === 0) {
+                const emptyText = errorBankFilter === 'due'
+                    ? 'На сегодня срочных повторов нет ✨'
+                    : (errorBankFilter === 'active'
+                        ? 'Активных ошибок пока нет — они подтянутся из пробников или добавь тему вручную.'
+                        : 'Закреплённых тем пока нет.');
+                list.innerHTML = `<div class="text-center py-4 text-xs text-zinc-500 border border-dashed border-white/10 rounded-xl">${emptyText}</div>`;
+            } else {
+                visible.forEach(item => {
+                    const daysLeft = diffDaysLocalISO(todayISO, item.nextReviewDate);
+                    const isDue = item.status === 'active' && daysLeft <= 0;
+                    const statusPill = item.status === 'mastered'
+                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">Закреплено ✓</span>`
+                        : isDue
+                            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/45">Пора освежить</span>`
+                            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/5 text-zinc-400 border border-white/10">Через ${daysLeft} дн.</span>`;
+
+                    const card = document.createElement('div');
+                    card.className = 'rounded-xl p-3 bg-zinc-950/60 border border-white/10 space-y-2';
+                    card.dataset.errId = item.id;
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-amber-500/10 text-amber-200 border border-amber-500/25">${escapeHtml(item.subject)}</span>
+                                    ${statusPill}
+                                    ${item.status === 'active' ? `<span class="text-[10px] font-mono text-zinc-500">этап ${item.stage + 1}/3</span>` : ''}
+                                </div>
+                                <div class="text-xs sm:text-sm font-medium text-white break-words">${escapeHtml(item.topic)}</div>
+                                ${item.note ? `<div class="text-[11px] text-zinc-400 break-words">💡 ${escapeHtml(item.note)}</div>` : ''}
+                            </div>
+                            <button type="button" data-action="delete" title="Удалить из банка"
+                                class="w-7 h-7 rounded-lg bg-white/5 hover:bg-rose-500/20 text-zinc-500 hover:text-rose-400 text-xs flex items-center justify-center shrink-0 transition">✕</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                            ${item.status === 'active' ? `
+                                <button type="button" data-action="review" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold transition">Повторил ✓</button>
+                                <button type="button" data-action="reset" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 text-[11px] transition">Ещё путаюсь</button>
+                                <button type="button" data-action="schedule" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-medium transition sm:ml-auto">+ В расписание на сегодня</button>
+                            ` : `
+                                <button type="button" data-action="reset" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 text-[11px] transition">Вернуть к повтору</button>
+                            `}
+                        </div>
+                    `;
+                    list.appendChild(card);
+                });
+            }
+
+            list.addEventListener('click', e => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const card = btn.closest('[data-err-id]');
+                if (!card) return;
+                const id = card.dataset.errId;
+                const action = btn.dataset.action;
+                if (action === 'review') markErrorReviewed(id);
+                else if (action === 'reset') resetErrorStage(id);
+                else if (action === 'schedule') addErrorToTodaySchedule(id);
+                else if (action === 'delete') deleteErrorBankItem(id);
+            });
+
+            wrap.appendChild(list);
+            host.appendChild(wrap);
         }
 
         function addOrSaveEgeScore() {
@@ -4349,7 +4847,9 @@
                 });
                 showToast(`Пробник «${subject}: ${score}/${maxScore}» записан`, '📈');
             }
+            syncErrorBankFromMocks();
             saveState();
+            updateErrorBankBadges();
             renderArsenal();
         }
 
@@ -4413,7 +4913,13 @@
 
         function toggleMediaItem(key, id) {
             const it = state.arsenal[key].find(x => x.id === id);
-            if (it) { it.done = !it.done; saveState(); renderArsenal(); }
+            if (!it) return;
+            it.done = !it.done;
+            if (key === 'books') {
+                it.finishedAt = it.done ? formatDateISO(new Date()) : null;
+            }
+            saveState();
+            renderArsenal();
         }
         function deleteMediaItem(key, id) {
             state.arsenal[key] = state.arsenal[key].filter(x => x.id !== id);
@@ -4890,10 +5396,14 @@
                 `<span class="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] font-mono text-amber-200">${escapeHtml(s.subject)}: <b>${escapeHtml(s.score)}</b>/${escapeHtml(s.maxScore || 100)}</span>`
             ).join('');
 
+            const dueCnt = getDueErrorCount();
             return `
                 <div class="glass-subtle rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="space-y-1.5">
-                        <h4 class="text-sm font-bold text-white">📈 Пробники ЕГЭ</h4>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h4 class="text-sm font-bold text-white">📈 Пробники ЕГЭ и Банк ошибок</h4>
+                            ${dueCnt > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">к повтору: ${dueCnt}</span>` : ''}
+                        </div>
                         ${pills
                             ? `<div class="flex flex-wrap gap-1.5">${pills}</div>`
                             : `<div class="text-xs text-zinc-400">Записывай баллы и главные ошибки для графика динамики.</div>`}
@@ -4904,6 +5414,281 @@
                     </button>
                 </div>
             `;
+        }
+
+        /* --- 13.1. СВОДКА «ИТОГИ МЕСЯЦА / ГОДА» (READ-ONLY) --- */
+        function computePeriodSummary(mode, year, monthIdx) {
+            const startDate = mode === 'year' ? new Date(year, 0, 1) : new Date(year, monthIdx, 1);
+            const endDate = mode === 'year' ? new Date(year, 11, 31) : new Date(year, monthIdx + 1, 0);
+            const startISO = formatDateISO(startDate);
+            const endISO = formatDateISO(endDate);
+
+            let tasksDone = 0, tasksTotal = 0, activeDays = 0, lowBatteryDays = 0, totalPomos = 0;
+            let curStreak = 0, bestStreak = 0;
+            const wins = [];
+
+            const cursor = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+            while (cursor <= endDate) {
+                const iso = formatDateISO(cursor);
+                const wkKey = getWeekKey(cursor);
+                const dIdx = getDayIndexMon0(cursor);
+                const d = state.weeks?.[wkKey]?.days?.[dIdx];
+
+                if (d) {
+                    const isLB = Boolean(d.lowBattery);
+                    if (isLB) lowBatteryDays++;
+
+                    const tList = isLB ? (d.lowBatteryTasks || []) : (d.tasks || []);
+                    const doneToday = tList.filter(t => t.done).length;
+                    tasksDone += doneToday;
+                    tasksTotal += tList.length;
+
+                    const pomosToday = Number(d.pomodoros) || 0;
+                    totalPomos += pomosToday;
+
+                    const ritualsToday = (state.rituals || []).filter(r => d.ritualsDone?.[r.id]).length;
+                    if (doneToday > 0 || ritualsToday > 0 || pomosToday > 0) activeDays++;
+
+                    if (d.journal?.win?.trim()) {
+                        wins.push({ date: iso, text: d.journal.win.trim() });
+                    }
+                }
+
+                if (isDaySuccessful(cursor)) {
+                    curStreak++;
+                    if (curStreak > bestStreak) bestStreak = curStreak;
+                } else {
+                    curStreak = 0;
+                }
+                cursor.setDate(cursor.getDate() + 1);
+            }
+
+            // Динамика ЕГЭ строго внутри выбранного периода
+            const egeBySubj = new Map();
+            (state.egeScores || [])
+                .filter(s => s.date >= startISO && s.date <= endISO)
+                .slice()
+                .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+                .forEach(s => {
+                    if (!egeBySubj.has(s.subject)) egeBySubj.set(s.subject, []);
+                    egeBySubj.get(s.subject).push(s);
+                });
+
+            const egeDynamics = Array.from(egeBySubj.entries()).map(([subject, list]) => {
+                const first = list[0];
+                const last = list[list.length - 1];
+                return {
+                    subject,
+                    count: list.length,
+                    firstScore: Number(first.score) || 0,
+                    lastScore: Number(last.score) || 0,
+                    maxScore: Number(last.maxScore) || 100,
+                    delta: list.length >= 2 ? (Number(last.score) || 0) - (Number(first.score) || 0) : null
+                };
+            });
+
+            // Дочитанные книги за период + старые без даты
+            const allBooks = state.arsenal?.books || [];
+            const booksFinishedInPeriod = allBooks.filter(b => b.done && b.finishedAt && b.finishedAt >= startISO && b.finishedAt <= endISO);
+            const booksLegacyNoDate = allBooks.filter(b => b.done && !b.finishedAt).length;
+
+            const tasksPct = tasksTotal > 0 ? Math.round((tasksDone / tasksTotal) * 100) : 0;
+            const approxHours = Math.round((totalPomos * 25 / 60) * 10) / 10;
+            const hasAnyData = activeDays > 0 || lowBatteryDays > 0 || egeDynamics.length > 0 || booksFinishedInPeriod.length > 0 || wins.length > 0;
+
+            return {
+                label: mode === 'year' ? `${year} год` : `${MONTHS_FULL[monthIdx]} ${year}`,
+                tasksDone, tasksTotal, tasksPct, activeDays, lowBatteryDays,
+                totalPomos, approxHours, bestStreak,
+                egeDynamics, booksFinishedInPeriod, booksLegacyNoDate,
+                wins, hasAnyData
+            };
+        }
+
+        function formatPeriodSummaryText(sum, fullWins = true) {
+            const lines = [
+                `📌 Протокол Джилленхола · Итоги (${sum.label})`,
+                `✅ Задачи: ${sum.tasksDone}/${sum.tasksTotal} (${sum.tasksPct}%) · Активных дней: ${sum.activeDays}`,
+                `🍅 Помидоры: ${sum.totalPomos} (~${sum.approxHours} ч)`,
+                `🔥 Лучший стрик периода: ${sum.bestStreak} дн.`
+            ];
+            if (sum.lowBatteryDays > 0) {
+                lines.push(`🔋 Дней «Режима перезагрузки»: ${sum.lowBatteryDays}`);
+            }
+            if (sum.egeDynamics.length > 0) {
+                lines.push('\n📈 Динамика ЕГЭ:');
+                sum.egeDynamics.forEach(e => {
+                    if (e.count >= 2) {
+                        const sign = e.delta > 0 ? `+${e.delta}` : `${e.delta}`;
+                        lines.push(`- ${e.subject}: ${e.firstScore} → ${e.lastScore} (${sign})`);
+                    } else {
+                        lines.push(`- ${e.subject}: ${e.firstScore}/${e.maxScore} (1 пробник)`);
+                    }
+                });
+            }
+            if (sum.booksFinishedInPeriod.length > 0 || sum.booksLegacyNoDate > 0) {
+                const legacyNote = sum.booksLegacyNoDate > 0 ? ` (+${sum.booksLegacyNoDate} отмечено ранее без даты)` : '';
+                lines.push(`\n📚 Дочитано книг: ${sum.booksFinishedInPeriod.length}${legacyNote}`);
+                sum.booksFinishedInPeriod.forEach(b => lines.push(`- ${b.title}`));
+            }
+            if (sum.wins.length > 0) {
+                const slice = (!fullWins && sum.wins.length > 10) ? sum.wins.slice(-10) : sum.wins;
+                const note = (!fullWins && sum.wins.length > 10) ? ` (последние 10 из ${sum.wins.length})` : '';
+                lines.push(`\n🏆 Главные победы (Журнал капитана)${note}:`);
+                slice.forEach(w => lines.push(`- ${formatShortRuDate(parseDateISO(w.date))}: ${w.text}`));
+            }
+            return lines.join('\n');
+        }
+
+        function buildPeriodSummaryInnerHtml() {
+            const sum = computePeriodSummary(summaryMode, summaryYear, summaryMonth);
+            const now = new Date();
+            const isCurrentPeriod = summaryMode === 'year'
+                ? summaryYear === now.getFullYear()
+                : (summaryYear === now.getFullYear() && summaryMonth === now.getMonth());
+            const displayedWins = summaryShowAllWins ? sum.wins : sum.wins.slice(-5);
+
+            const egeHtml = sum.egeDynamics.length === 0
+                ? `<div class="text-xs text-zinc-500">За этот период пробников не записано.</div>`
+                : `<div class="flex flex-wrap gap-1.5">${sum.egeDynamics.map(e => {
+                    if (e.count >= 2) {
+                        const cls = e.delta > 0 ? 'text-emerald-300' : e.delta < 0 ? 'text-rose-300' : 'text-zinc-300';
+                        const sign = e.delta > 0 ? `+${e.delta}` : `${e.delta}`;
+                        return `<span class="px-2.5 py-1 rounded-lg bg-zinc-950/70 border border-white/10 text-[11px] font-mono text-zinc-200">${escapeHtml(e.subject)}: ${e.firstScore} → <b>${e.lastScore}</b> <span class="${cls}">(${sign})</span></span>`;
+                    }
+                    return `<span class="px-2.5 py-1 rounded-lg bg-zinc-950/70 border border-white/10 text-[11px] font-mono text-zinc-200">${escapeHtml(e.subject)}: <b>${e.firstScore}</b>/${e.maxScore}</span>`;
+                }).join('')}</div>`;
+
+            const booksSub = sum.booksLegacyNoDate > 0
+                ? `<div class="text-[10px] text-zinc-500 leading-tight mt-0.5">(+${sum.booksLegacyNoDate} отмечено ранее без даты)</div>`
+                : `<div class="text-[10px] font-mono text-zinc-500">дочитано</div>`;
+
+            return `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-sm font-bold text-white">🗓️ Итоги периода</h4>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" data-sum-mode="month" class="px-2.5 py-1 rounded-lg text-[11px] border transition ${summaryMode === 'month' ? 'bg-amber-500/20 border-amber-500/60 text-amber-300 font-semibold' : 'bg-white/5 border-white/10 text-zinc-400 hover:text-zinc-200'}">Месяц</button>
+                        <button type="button" data-sum-mode="year" class="px-2.5 py-1 rounded-lg text-[11px] border transition ${summaryMode === 'year' ? 'bg-amber-500/20 border-amber-500/60 text-amber-300 font-semibold' : 'bg-white/5 border-white/10 text-zinc-400 hover:text-zinc-200'}">Год</button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" data-sum-nav="-1" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 text-xs flex items-center justify-center transition">←</button>
+                        <span class="px-3 py-1 rounded-lg bg-zinc-950/70 border border-white/10 text-xs font-mono text-white">${escapeHtml(sum.label)}</span>
+                        <button type="button" data-sum-nav="1" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 text-xs flex items-center justify-center transition">→</button>
+                        ${!isCurrentPeriod ? `<button type="button" data-sum-nav="0" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-amber-500/15 border border-white/10 text-[11px] text-zinc-300 hover:text-amber-300 transition">Текущий</button>` : ''}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        ${sum.wins.length > 10 ? `<label class="flex items-center gap-1 text-[11px] text-zinc-400 cursor-pointer select-none"><input type="checkbox" id="sum-copy-full-chk" ${summaryCopyFullWins ? 'checked' : ''} class="accent-amber-500">Все победы</label>` : ''}
+                        <button type="button" id="sum-copy-btn" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold transition">📋 Скопировать в заметки</button>
+                    </div>
+                </div>
+                ${!sum.hasAnyData ? `
+                    <div class="text-center py-5 text-xs text-zinc-500 border border-dashed border-white/10 rounded-xl">За выбранный период пока нет записей — всё впереди ✨</div>
+                ` : `
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                        <div class="rounded-xl bg-zinc-950/60 border border-white/5 p-2.5">
+                            <div class="text-[10px] font-mono text-zinc-500 uppercase">Задачи</div>
+                            <div class="text-sm font-mono font-bold text-white mt-0.5">${sum.tasksDone}/${sum.tasksTotal}</div>
+                            <div class="text-[10px] font-mono text-amber-400">${sum.tasksPct}% · ${sum.activeDays} дн.</div>
+                        </div>
+                        <div class="rounded-xl bg-zinc-950/60 border border-white/5 p-2.5">
+                            <div class="text-[10px] font-mono text-zinc-500 uppercase">Помидоры</div>
+                            <div class="text-sm font-mono font-bold text-white mt-0.5">🍅 ${sum.totalPomos}</div>
+                            <div class="text-[10px] font-mono text-zinc-400">~${sum.approxHours} ч</div>
+                        </div>
+                        <div class="rounded-xl bg-zinc-950/60 border border-white/5 p-2.5">
+                            <div class="text-[10px] font-mono text-zinc-500 uppercase">Лучший стрик</div>
+                            <div class="text-sm font-mono font-bold text-amber-300 mt-0.5">🔥 ${sum.bestStreak} дн.</div>
+                            ${sum.lowBatteryDays > 0 ? `<div class="text-[10px] font-mono text-cyan-300">🔋 перез.: ${sum.lowBatteryDays}</div>` : '<div class="text-[10px] font-mono text-zinc-500">подряд</div>'}
+                        </div>
+                        <div class="rounded-xl bg-zinc-950/60 border border-white/5 p-2.5">
+                            <div class="text-[10px] font-mono text-zinc-500 uppercase">Книги</div>
+                            <div class="text-sm font-mono font-bold text-emerald-300 mt-0.5">📚 ${sum.booksFinishedInPeriod.length}</div>
+                            ${booksSub}
+                        </div>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="text-[11px] font-mono text-zinc-400">📈 ДИНАМИКА ЕГЭ</div>
+                        ${egeHtml}
+                    </div>
+                    ${sum.booksFinishedInPeriod.length > 0 ? `
+                        <div class="space-y-1">
+                            <div class="text-[11px] font-mono text-zinc-400">📚 ДОЧИТАННЫЕ КНИГИ</div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${sum.booksFinishedInPeriod.map(b => `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 break-words">${escapeHtml(b.title)}</span>`).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    ${sum.wins.length > 0 ? `
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-mono text-zinc-400">🏆 ПОБЕДЫ ИЗ ЖУРНАЛА (${sum.wins.length})</span>
+                                ${sum.wins.length > 5 ? `<button type="button" id="sum-toggle-wins-btn" class="text-[11px] text-amber-300 hover:underline">${summaryShowAllWins ? 'Свернуть' : 'Показать все'}</button>` : ''}
+                            </div>
+                            <div class="space-y-1 text-xs text-zinc-300">
+                                ${displayedWins.map(w => `<div class="break-words"><span class="font-mono text-zinc-500">${formatShortRuDate(parseDateISO(w.date))}:</span> ${escapeHtml(w.text)}</div>`).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                `}
+            `;
+        }
+
+        function refreshPeriodSummaryCard() {
+            const card = document.getElementById('period-summary-card');
+            if (!card) return;
+            card.innerHTML = buildPeriodSummaryInnerHtml();
+            bindPeriodSummaryEvents(card);
+        }
+
+        function bindPeriodSummaryEvents(card) {
+            if (!card) return;
+            card.querySelectorAll('button[data-sum-mode]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    summaryMode = btn.dataset.sumMode;
+                    summaryShowAllWins = false;
+                    refreshPeriodSummaryCard();
+                });
+            });
+            card.querySelectorAll('button[data-sum-nav]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const delta = Number(btn.dataset.sumNav);
+                    if (delta === 0) {
+                        const now = new Date();
+                        summaryYear = now.getFullYear();
+                        summaryMonth = now.getMonth();
+                    } else if (summaryMode === 'year') {
+                        summaryYear += delta;
+                    } else {
+                        summaryMonth += delta;
+                        if (summaryMonth < 0) { summaryMonth = 11; summaryYear--; }
+                        if (summaryMonth > 11) { summaryMonth = 0; summaryYear++; }
+                    }
+                    summaryShowAllWins = false;
+                    refreshPeriodSummaryCard();
+                });
+            });
+            const toggleWinsBtn = card.querySelector('#sum-toggle-wins-btn');
+            if (toggleWinsBtn) {
+                toggleWinsBtn.addEventListener('click', () => {
+                    summaryShowAllWins = !summaryShowAllWins;
+                    refreshPeriodSummaryCard();
+                });
+            }
+            const copyFullChk = card.querySelector('#sum-copy-full-chk');
+            if (copyFullChk) {
+                copyFullChk.addEventListener('change', () => {
+                    summaryCopyFullWins = copyFullChk.checked;
+                });
+            }
+            const copyBtn = card.querySelector('#sum-copy-btn');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', () => {
+                    const sum = computePeriodSummary(summaryMode, summaryYear, summaryMonth);
+                    copyTextSafe(formatPeriodSummaryText(sum, summaryCopyFullWins), 'Итоги периода скопированы для заметок!');
+                });
+            }
         }
 
         function openBackupModal() {
@@ -5089,19 +5874,7 @@
                 reviewLines.length ? `\n🧭 Воскресное ревью:\n${reviewLines.join('\n')}` : ''
             ].filter(Boolean).join('\n');
 
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-                showToast('Итоги недели скопированы в буфер!', '📋');
-            } catch (e) {
-                showToast('Не удалось скопировать текст', '⚠️');
-            }
-            document.body.removeChild(ta);
+            copyTextSafe(text, 'Итоги недели скопированы в буфер!');
         }
 
         function renderBackupModal() {
@@ -5197,6 +5970,10 @@
 
                 ${buildHeatmapHtml(16)}
 
+                <div id="period-summary-card" class="glass-subtle rounded-2xl p-4 space-y-3 border-amber-500/20">
+                    ${buildPeriodSummaryInnerHtml()}
+                </div>
+
                 ${buildCategoryStatsHtml(selectedWeekKey)}
 
                 ${buildEgeQuickSummaryHtml()}
@@ -5241,6 +6018,7 @@
             `;
 
             // Делегирование обработчиков внутри модалки
+            bindPeriodSummaryEvents(body.querySelector('#period-summary-card'));
             body.querySelectorAll('.balance-slider').forEach(slider => {
                 slider.addEventListener('change', () => {
                     setWeekBalanceOverride(slider.dataset.week, slider.dataset.pillar, slider.value);
@@ -5669,6 +6447,7 @@
             domCache.focusTimerDisplay = document.getElementById('focus-timer-display');
 
             initDynamicManifest();
+            registerServiceWorker();
             loadState();
             updateLiveClock();
             renderAll();
